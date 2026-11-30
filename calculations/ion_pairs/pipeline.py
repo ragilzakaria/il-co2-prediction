@@ -9,11 +9,22 @@ so it runs on Mahameru's default python3. Called by submit.sh from this folder:
   python3 pipeline.py select-b    per system: lowest converged stage-B structure with unchanged
                                   bonding; stage C inputs: wB97X-D3/def2-TZVPD single points of
                                   the complex and of host and guest at the complex geometry
+  python3 pipeline.py prepare-direct
+                                  only if direct.txt exists: for each system listed there, every start
+                                  that GFN2-xTB did not keep (bonding changed or not converged) goes to
+                                  stage B as it is (<system>__dNN), skipping GFN2-xTB
   python3 pipeline.py results     interaction energies -> results.tsv
 
 "Unchanged bonding": the set of bonded atom pairs (distance below the sum of covalent radii
 + 0.45 A) is the same as in the start, so no proton moved between the ions and no ion broke up.
 Systems where every structure changed bonding are listed in the select-a / select-b output.
+
+GFN2-xTB pulls CO2 onto O and N donor anions (O-C 1.6-1.8 A, bent CO2), so for sulfates, sulfonates,
+phosphates, [DCA], [C(CN)3] and [SCN] most starts were dropped and the few left could be poor
+structures (first run, 30 Nov 2026). direct.txt lists those systems; their dropped starts are
+optimised directly with r2SCAN-3c, and select-b then takes the lowest of all stage-B structures.
+When the chosen structure of a system changes, select-b deletes its old stage-C outputs so that
+they are recomputed.
 """
 import glob
 import math
@@ -26,6 +37,7 @@ HARTREE_KJ = 2625.4996
 COVALENT = {"H": 0.31, "B": 0.84, "C": 0.76, "N": 0.71, "O": 0.66, "F": 0.57, "P": 1.07, "S": 1.05, "Cl": 1.02}
 E_WINDOW_A, MAX_B = 3.0, 3
 DUP_E, DUP_RMSD = 0.1, 0.15
+DIRECT = "direct.txt"
 
 # Fermi smearing at 1000 K: at the default 300 K the xTB SCF of some contact pairs did not converge
 # (e.g. [EMIM][DCA]); stage A only ranks structures, the energies used come from stages B and C.
@@ -155,6 +167,28 @@ def select_a():
     print("stage B: %d inputs" % len(glob.glob("B/inputs/*.inp")))
 
 
+def prepare_direct():
+    if not os.path.exists(DIRECT):
+        return
+    wanted = [l.split("#")[0].strip() for l in open(DIRECT)]
+    wanted = [w for w in wanted if w]
+    by_name = {s["system"]: s for s in systems()}
+    n = 0
+    for name in wanted:
+        s = by_name[name]
+        starts = read_frames("starts/%s.xyz" % name)
+        ref = bonds(starts[0])
+        for k, atoms in enumerate(starts):
+            a = "A/outputs/%s__s%02d" % (name, k)
+            if finished_opt(a + ".out") is not None and bonds(read_xyz(a + ".xyz")) == ref:
+                continue
+            write_input("B/inputs/%s__d%02d.inp" % (name, k), R2SCAN_OPT,
+                        "%s: r2SCAN-3c optimisation directly from start %d (GFN2-xTB changed its bonding)"
+                        % (name, k), int(s["charge"]), atoms)
+            n += 1
+    print("stage B, direct from starts: %d inputs for %d systems" % (n, len(wanted)))
+
+
 def select_b():
     os.makedirs("C/inputs", exist_ok=True)
     rows = ["system\tbest\tE_r2scan_Eh\tn_converged\tn_bonding_changed\tspread_kcal"]
@@ -164,7 +198,7 @@ def select_b():
         host_q = 1 if s["kind"] == "pair" else -1
         guest_q = charge - host_q
         res, n_changed = [], 0
-        for f in sorted(glob.glob("B/outputs/%s__b*.out" % glob.escape(s["system"]))):
+        for f in sorted(glob.glob("B/outputs/%s__[bd]*.out" % glob.escape(s["system"]))):
             e = finished_opt(f)
             if e is None:
                 continue
@@ -179,11 +213,19 @@ def select_b():
         res.sort()
         e, best, atoms = res[0]
         sysname = s["system"]
-        write_input("C/inputs/%s__complex.inp" % sysname, SP, "%s: complex, %s" % (sysname, best), charge, atoms)
+        cin = "C/inputs/%s__complex.inp" % sysname
+        before = open(cin).read() if os.path.exists(cin) else None
+        write_input(cin, SP, "%s: complex, %s" % (sysname, best), charge, atoms)
         write_input("C/inputs/%s__host.inp" % sysname, SP, "%s: host at the complex geometry" % sysname,
                     host_q, atoms[:nh])
         write_input("C/inputs/%s__guest.inp" % sysname, SP, "%s: guest at the complex geometry" % sysname,
                     guest_q, atoms[nh:])
+        if before is not None and open(cin).read() != before:
+            for part in ("complex", "host", "guest"):
+                out = "C/outputs/%s__%s.out" % (sysname, part)
+                if os.path.exists(out):
+                    os.remove(out)
+            print("[NEW-C] %s: lowest structure is now %s, stage C redone" % (sysname, best))
         with open("C/inputs/%s.best.xyz" % sysname, "w") as f:
             f.write("%d\n%s r2SCAN-3c %.10f\n" % (len(atoms), best, e))
             f.write("\n".join("%-2s %14.8f %14.8f %14.8f" % a for a in atoms) + "\n")
@@ -206,4 +248,4 @@ def results():
 
 
 if __name__ == "__main__":
-    {"prepare-a": prepare_a, "select-a": select_a, "select-b": select_b, "results": results}[sys.argv[1]]()
+    {"prepare-a": prepare_a, "select-a": select_a, "prepare-direct": prepare_direct, "select-b": select_b, "results": results}[sys.argv[1]]()

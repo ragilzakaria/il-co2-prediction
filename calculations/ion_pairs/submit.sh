@@ -9,6 +9,8 @@
 # Structures in which a proton moved between the ions, or an ion broke up, are dropped at each
 # stage and reported in the log. Serial ORCA runs, 16 side by side, largest first.
 # Finished runs are skipped, so if the job hits its time limit, submit it again.
+# Systems listed in direct.txt also get their GFN2-xTB-dropped starts optimised directly with
+# r2SCAN-3c (pipeline.py prepare-direct).
 #
 # Usage on the login node, in this folder (it must contain starts/, systems.tsv, pipeline.py):
 #   sbatch submit.sh
@@ -61,6 +63,7 @@ cd "$SUBMIT" || exit 1
 [ -d A/inputs ] || python3 pipeline.py prepare-a
 run_stage A
 python3 pipeline.py select-a
+python3 pipeline.py prepare-direct
 run_stage B
 python3 pipeline.py select-b
 run_stage C

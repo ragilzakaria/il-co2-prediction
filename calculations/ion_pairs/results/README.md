@@ -42,5 +42,12 @@ start:
 
 The surviving structure can be unrepresentative: [MeSO3]⁻·CO₂ gives −8.2 kJ/mol, against about −30
 for the other sulfates and sulfonates, so it is very likely not the lowest structure. These values
-should not be used until the affected starts are re-optimised directly at r²SCAN-3c (planned with the
-selective rerun after step 3.2).
+should not be used until the affected starts are re-optimised directly at r²SCAN-3c.
+
+**Fix for the CO₂ complexes** (job 577160): `../direct.txt` lists the 10 complexes, and
+`pipeline.py prepare-direct` sends every dropped start of them to stage B as it is (`<system>__dNN`,
+142 runs, no GFN2-xTB). select-b then takes the lowest of all stage-B structures and redoes stage C
+when the choice changes. Laptop test on four starts: r²SCAN-3c keeps CO₂ physisorbed (C···O or C···N
+2.5–2.8 Å, O–C–O 172–174°, bonding unchanged), and two [MeSO3]⁻·CO₂ starts end 30 kJ/mol below the
+structure kept in the first run. The N-donor ion pairs wait for the selective rerun after step 3.2.
+This folder keeps the first-run results; the rerun results replace them when the job is back.
