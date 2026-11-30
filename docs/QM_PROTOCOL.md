@@ -226,6 +226,14 @@ BP86 COSMO step per ion). K_H stays a physics baseline, not a feature. Per anion
   structures catches this, but only if the duplicate check ignores swapped equivalent atoms; the
   first version did not, sent three copies of one structure to r²SCAN-3c, and gave −371.7 kJ/mol.
   Fixed (sorted interatomic distances) before the HPC run.
+- **Full run, 30 Nov** (`calculations/ion_pairs/results/README.md`): MAD 3.0 kJ/mol against
+  DLPNO-CCSD(T)/CBS for 16 pairs (rank correlation 0.97). GFN2-xTB pulls CO₂ onto O and N donor
+  anions (O–C 1.6–1.8 Å, bent CO₂) and sometimes binds N-donor anions to the cation, so the bonding
+  check removes most starts for sulfates, sulfonates, phosphates, [HSO4]⁻, [TOS]⁻, [DCA]⁻, [C(CN)3]⁻
+  and [SCN]⁻ (every start for [DCA]⁻·CO₂ and [DEPO4]⁻·CO₂). The few survivors can be poor structures
+  ([MeSO3]⁻·CO₂ −8.2 kJ/mol against about −30 for the other sulfonates). Rule: for a system that lost
+  more than half its starts, re-optimise the lost starts directly with r²SCAN-3c (or pre-optimise
+  with GFN-FF) instead of trusting the survivors.
 - The benchmark has no sulfate, phosphate, carboxylate or nitrate anions, which occur in the training
   data and are among the hardest anions for the model.
 - r²SCAN-3c overbinds chloride ion pairs by 12–33 kJ/mol; use only the single-point level for

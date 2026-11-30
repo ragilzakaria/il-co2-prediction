@@ -14,6 +14,10 @@
 #
 # Usage on the login node, in this folder (it must contain inputs/ and jobs.txt):
 #   sbatch submit.sh
+# Another job list (same format) with JOBS, e.g. the four sulfonyl anions whose GFN2-xTB
+# pre-optimisation tripped CREST's topology check although every bond stayed intact (S-N and S-O
+# 0.04-0.06 A shorter; checked from crestopt.log), rerun with --noreftopo:
+#   sbatch --partition=short --time=04:00:00 --export=ALL,JOBS=jobs_noreftopo.txt submit.sh
 #
 #SBATCH --job-name=crest
 #SBATCH --partition=medium-small
@@ -27,6 +31,7 @@
 export CREST="$HOME/software/crest-3.0.2/crest/crest"
 export THREADS=4
 export SUBMIT="$SLURM_SUBMIT_DIR"
+JOBS="$SUBMIT/${JOBS:-jobs.txt}"
 export WORK="$HOME/_scratch/crest_${SLURM_JOB_ID}"
 export OMP_STACKSIZE=1G
 ulimit -s unlimited
@@ -55,8 +60,8 @@ run_one() {
 export -f run_one
 
 # jobs.txt: "<ion>\t<flags>", largest first
-tr '\t' ' ' < "$SUBMIT/jobs.txt" \
+tr '\t' ' ' < "$JOBS" \
   | xargs -P $(( SLURM_CPUS_PER_TASK / THREADS )) -L 1 bash -c 'run_one "$@"' _
 
 echo "finished $(date)"
-echo "ions done: $(ls "$SUBMIT"/outputs/*.best.xyz 2>/dev/null | wc -l) of $(wc -l < "$SUBMIT/jobs.txt")"
+echo "ions done: $(ls "$SUBMIT"/outputs/*.best.xyz 2>/dev/null | wc -l) of $(wc -l < "$SUBMIT/jobs.txt") (job list $JOBS)"
