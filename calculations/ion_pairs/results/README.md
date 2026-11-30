@@ -1,20 +1,23 @@
 # Ion pairs and anion–CO₂ complexes: Mahameru results (roadmap step 3.5)
 
-Jobs 576441, 576612 and 576613 (27–30 Nov 2026), `../submit.sh` and `../pipeline.py`, starting from the
-current ion structures (not yet the CREST conformers):
+Jobs 576441, 576612 and 576613 (27–30 Nov 2026), then 577160 (30 Nov, the CO₂-complex fix below),
+`../submit.sh` and `../pipeline.py`, starting from the current ion structures (not yet the CREST
+conformers):
 
 | Stage | Runs | Wall time (16 runs side by side) |
 |---|---|---|
 | A: GFN2-xTB optimisation of every start | 2,940 | 4.5 h |
 | B: r²SCAN-3c optimisation of up to 3 distinct structures per system | 359 | about 27 h |
+| B, direct: r²SCAN-3c from every start GFN2-xTB spoiled, 10 CO₂ complexes (job 577160) | 142 | 4.7 h |
 | C: ωB97X-D3/def2-TZVPD single points (complex, host and guest at the complex geometry) | 393 | 10 h |
 
-Interaction energies for 131 of 133 systems (110 ion pairs, 21 of 23 anion–CO₂ complexes):
+Interaction energies for all 133 systems (110 ion pairs, 23 anion–CO₂ complexes):
 E_int = E(complex) − E(host) − E(guest), all at the complex geometry, no counterpoise correction,
 lowest of the stage-B structures.
 
 Files: `results.tsv` (energies), `selected_A.tsv` and `selected_B.tsv` (what each stage kept), the job
-logs, `geometries/` (r²SCAN-3c structures), `singlepoints/` (stage C outputs, not in git).
+logs, `geometries/` (r²SCAN-3c structures, 501; `__dNN` are the direct runs), `singlepoints/` (stage C
+outputs, not in git).
 
 ## Check against coupled cluster
 
@@ -40,14 +43,31 @@ start:
 - the same happens in some ion pairs with N-donor anions (for example [C4PY][SCN] 13 of 19,
   [BMIM][C(CN)₃] 13 of 21, [C4PY][DCA] 10 of 18).
 
-The surviving structure can be unrepresentative: [MeSO3]⁻·CO₂ gives −8.2 kJ/mol, against about −30
-for the other sulfates and sulfonates, so it is very likely not the lowest structure. These values
-should not be used until the affected starts are re-optimised directly at r²SCAN-3c.
+The surviving structure could be unrepresentative: in the first run [MeSO3]⁻·CO₂ gave −8.2 kJ/mol,
+against about −30 for the other sulfates and sulfonates.
 
-**Fix for the CO₂ complexes** (job 577160): `../direct.txt` lists the 10 complexes, and
+**Fix for the CO₂ complexes** (job 577160, 30 Nov): `../direct.txt` lists the 10 complexes, and
 `pipeline.py prepare-direct` sends every dropped start of them to stage B as it is (`<system>__dNN`,
-142 runs, no GFN2-xTB). select-b then takes the lowest of all stage-B structures and redoes stage C
-when the choice changes. Laptop test on four starts: r²SCAN-3c keeps CO₂ physisorbed (C···O or C···N
-2.5–2.8 Å, O–C–O 172–174°, bonding unchanged), and two [MeSO3]⁻·CO₂ starts end 30 kJ/mol below the
-structure kept in the first run. The N-donor ion pairs wait for the selective rerun after step 3.2.
-This folder keeps the first-run results; the rerun results replace them when the job is back.
+142 runs, no GFN2-xTB). select-b takes the lowest of all stage-B structures and redoes stage C when the
+choice changes. r²SCAN-3c kept the bonding of every one of the 142 starts (CO₂ stays physisorbed), so
+the bonding came from GFN2-xTB. E_int in kJ/mol, first run → fixed:
+
+| Complex | First run | Fixed | Lowest structure |
+|---|---|---|---|
+| [MeSO3]⁻·CO₂ | −8.2 | **−37.4** | d12 |
+| [HSO4]⁻·CO₂ | −30.7 | −36.7 | d11 |
+| [TOS]⁻·CO₂ | −30.3 | −36.2 | d15 |
+| [EtSO4]⁻·CO₂ | −30.8 | −34.5 | d12 |
+| [MeSO4]⁻·CO₂ | −30.6 | −34.4 | d05 |
+| [DMPO4]⁻·CO₂ | −35.2 | −40.3 | d05 |
+| [DEPO4]⁻·CO₂ | none | −41.8 | d16 |
+| [DCA]⁻·CO₂ | none | −26.7 | d12 |
+| [SCN]⁻·CO₂ | −30.5 | −30.5 | d03 (same structure) |
+| [C(CN)₃]⁻·CO₂ | −17.3 | −17.3 | first-run structure kept |
+
+The anion families now give smooth trends: sulfates and sulfonates −34 to −37, phosphates −40 to −42,
+carboxylates ([TFA], [C3F7CO2]) −38 to −41, [NO3] −43, the diffuse fluorinated anions −16 to −28. CO₂
+binds most strongly where the charge sits on a few oxygen atoms. No published anion–CO₂ values are in
+`data/literature_reference/` yet (Sudha & Khanna 2009, MP2, is listed there to fetch). The 110 ion pairs
+are unchanged. The N-donor ion pairs that lost starts ([C4PY][SCN], [BMIM][C(CN)₃], [C4PY][DCA], …) wait
+for the selective rerun after step 3.2, with the direct path.

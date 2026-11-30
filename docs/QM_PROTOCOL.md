@@ -233,7 +233,10 @@ BP86 COSMO step per ion). K_H stays a physics baseline, not a feature. Per anion
   and [SCN]⁻ (every start for [DCA]⁻·CO₂ and [DEPO4]⁻·CO₂). The few survivors can be poor structures
   ([MeSO3]⁻·CO₂ −8.2 kJ/mol against about −30 for the other sulfonates). Rule: for a system that lost
   more than half its starts, re-optimise the lost starts directly with r²SCAN-3c (or pre-optimise
-  with GFN-FF) instead of trusting the survivors.
+  with GFN-FF) instead of trusting the survivors. Applied to the 10 CO₂ complexes (job 577160,
+  142 starts): r²SCAN-3c kept the bonding of every start, [MeSO3]⁻·CO₂ became −37.4 kJ/mol, the other
+  sulfates, sulfonates and [DMPO4]⁻ 4–6 kJ/mol lower, and [DCA]⁻·CO₂ and [DEPO4]⁻·CO₂ got values
+  (−26.7 and −41.8).
 - The benchmark has no sulfate, phosphate, carboxylate or nitrate anions, which occur in the training
   data and are among the hardest anions for the model.
 - r²SCAN-3c overbinds chloride ion pairs by 12–33 kJ/mol; use only the single-point level for
