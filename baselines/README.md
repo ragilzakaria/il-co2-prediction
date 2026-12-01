@@ -1,0 +1,103 @@
+# Modern baselines (roadmap step 5.2)
+
+Do large pretrained or learned representations beat a handful of physics numbers for anions the model
+has never seen? Every baseline here uses the same 12,026 rows, the same 23 leave-one-anion-out folds and
+the same five seeds (42, 1, 2, 3, 4) as our gradient boosting on ωB97X-D3 + counts + σ-moments
+(pooled MAE 0.0376, mean per-anion 0.0456).
+
+This folder is self-contained: copy it to the GPU machine, run there, and copy `results/` back.
+
+| Script | Baseline | Needs a GPU? |
+|---|---|---|
+| `run_chemprop.py --extra tp` | Chemprop message passing on the cation and anion graphs, with T and ln P only | yes (CPU: hours) |
+| `run_chemprop.py --extra phys` | Chemprop graphs + our 41 physics features | yes |
+| `run_chemprop.py --extra tp --foundation chemeleon` | the same from CheMeleon, a pretrained Chemprop model | yes |
+| `run_tabpfn.py --features <set>` | TabPFN, a pretrained tabular model, on counts / wb97xd3 / wb97xd3_sigma | yes |
+| `embed_mlip.py --model <m>`, then `run_embedding_gb.py --emb emb_<m>` | gradient boosting on per-ion embeddings of MACE-OFF23 or MACE-OMOL | no (embedding is quick; GB is CPU) |
+
+`inputs/` comes from `python scripts/export_baseline_inputs.py` in the repository (the rows in the order
+of every `paper/data` table, the feature sets, the ion SMILES and r²SCAN-3c geometries).
+
+## Setup on the GPU machine
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+# torch for the machine's CUDA version, from https://pytorch.org/get-started/locally/
+pip install -r requirements.txt
+python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+Model weights are downloaded on first use: CheMeleon from Zenodo (into this folder), TabPFN from Hugging
+Face (newer versions may ask you to accept the licence and log in), MACE models by mace-torch.
+
+## Run
+
+First the smoke tests (2 anions, tiny settings, a minute or two each), which check the install:
+
+```bash
+python run_chemprop.py --smoke
+python run_tabpfn.py --smoke
+python embed_mlip.py --model mace-off-medium
+python run_embedding_gb.py --emb emb_mace-off-medium --smoke
+```
+
+Then the full runs (all 23 anions, 5 seeds; write the log next to the results):
+
+```bash
+python run_chemprop.py --extra tp 2>&1 | tee results/log_chemprop_tp.txt
+python run_chemprop.py --extra phys 2>&1 | tee results/log_chemprop_phys.txt
+python run_chemprop.py --extra tp --foundation chemeleon 2>&1 | tee results/log_chemprop_tp_chemeleon.txt
+python run_tabpfn.py --features wb97xd3_sigma 2>&1 | tee results/log_tabpfn_wb97xd3_sigma.txt
+python run_tabpfn.py --features counts 2>&1 | tee results/log_tabpfn_counts.txt
+python embed_mlip.py --model mace-omol
+python run_embedding_gb.py --emb emb_mace-off-medium --pool mean
+python run_embedding_gb.py --emb emb_mace-omol --pool mean
+```
+
+TabPFN: the training folds have 11,000–12,000 rows. The default keeps a random 10,000 (whole isotherms),
+the TabPFN v2 limit. If the installed version is TabPFN-2.5 or later (50,000 rows), also run
+`--max-context 0` (every row).
+
+Each run writes `results/<name>__seed<k>.csv` (row, anion, y, pred) and a `.json` with the settings and
+per-fold numbers. Then, in the repository:
+
+```bash
+python scripts/compare_baselines.py
+```
+
+writes `paper/data/baselines_summary.csv` and `baselines_by_anion.csv` (pooled and per-anion MAE, anions
+better than our model, Wilcoxon test over anions).
+
+## Checked so far (laptop, no GPU)
+
+- `run_embedding_gb.py` fed our own per-ion physics descriptors as the "embedding" (+ counts) reproduces
+  our model: pooled MAE 0.0369 against 0.0371 (seed 42; only the column order differs).
+- `compare_baselines.py` reads the runs, checks the row order against `paper/data`, and compares.
+- The Chemprop, TabPFN and MACE calls were checked against the current source of each package
+  (Chemprop: the targets and extra descriptors are taken from the first component, so they sit on the
+  cation; x(CO₂) is not rescaled, so the validation loss and the predictions are on one scale).
+- CPU smoke runs (30 Nov; `--smoke`: folds [BF4] and [MeSO3], seed 42; torch 2.15, chemprop 2.2.4,
+  tabpfn 10.3, mace-torch 0.3.17). They only show that each pipeline runs end to end; the numbers are not
+  results (3 epochs, reduced context):
+  - Chemprop `--extra phys`, 3 epochs: MAE 0.052 ([BF4]) and 0.091 ([MeSO3]). The best checkpoint is
+    reloaded with `weights_only=False` (our own file; torch's default refuses chemprop's metric objects).
+  - TabPFN v2, context 2,000 rows: 0.028 and 0.075, but 68 min for the two folds on the CPU, so the full
+    run needs the GPU. The default model of current `tabpfn` is gated (licence accepted at ux.priorlabs.ai,
+    then `TABPFN_TOKEN`), so the script uses v2 unless `--version latest`. On a CPU above 1,000 rows,
+    `TABPFN_ALLOW_CPU_LARGE_DATASET=1` must be set before `tabpfn` is imported (the script does this).
+  - MACE-OFF23 medium embeddings of all 62 ions in seconds (`results/emb_mace-off-medium.csv`);
+    MACE-OFF23 has no boron, so [BF4] and [TCB] get no embedding (left missing for gradient boosting).
+  - CheMeleon weights (`chemeleon_mp.pt`, 34.9 MB, Zenodo 15460715): the download stalled on the first
+    try; the script now writes to a `.part` file with a 60 s timeout, and `curl -C -` resumes it.
+- **Inputs to re-export:** on 1 Dec the QM features moved to the step-3.2 structures chosen in the COSMO
+  conductor (see `docs/ROADMAP.md`). `inputs/` and the MACE embeddings were made from the old structures
+  and are not committed; rerun `python scripts/export_baseline_inputs.py` and `embed_mlip.py` once the new
+  ωB97X-D3 single points (job 577644) are in.
+
+## Fairness notes
+
+- No hyperparameter is tuned on the held-out anions. Chemprop uses its defaults (3 message-passing
+  steps, 300 hidden, one 300-unit output layer) with early stopping on held-out training ILs; TabPFN and
+  gradient boosting use their defaults.
+- MACE-OFF23 was trained on neutral molecules and has no charge input, so its ion embeddings are out of
+  domain; MACE-OMOL was trained on OMol25 (which contains ions) and gets the charge.

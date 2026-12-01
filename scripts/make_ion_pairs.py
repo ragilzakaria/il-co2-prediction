@@ -16,7 +16,10 @@ contact is shorter than 2.0 A (to H) or 2.6 A (heavy atoms). Starts whose guest 
 
 Monomer geometries: --geometries current (default) uses calculations/ions/<ion>.out;
 --geometries reopt uses the lowest conformers of roadmap step 3.2,
-calculations/conformers_r2scan3c/outputs/<ion>.best.xyz. CO2: r2SCAN-3c is not needed for the
+calculations/conformers_r2scan3c/outputs/<ion>.best.xyz (lowest in the gas phase); --geometries cosmo
+uses the step-3.2 structures chosen by the lowest energy in the COSMO conductor
+(calculations/conformers_r2scan3c/selected_cosmo.tsv; the choice made on 1 Dec 2026, see
+scripts/check_conformer_cosmors.py). --dest writes to another folder (default calculations/ion_pairs). CO2: r2SCAN-3c is not needed for the
 start; a linear O=C=O with C=O 1.16 A is used.
 
 The three stages of calculations/ion_pairs/submit.sh then optimise every start with GFN2-xTB,
@@ -27,7 +30,7 @@ Output: calculations/ion_pairs/starts/<system>.xyz   all starts of a system (mul
                                                      n_atoms, n_starts (read by the job script)
 
 Run from the repository root:
-    python scripts/make_ion_pairs.py [--geometries current|reopt] [--only SYSTEM ...]
+    python scripts/make_ion_pairs.py [--geometries current|reopt|cosmo] [--dest DIR] [--only SYSTEM ...]
 """
 import argparse
 from pathlib import Path
@@ -51,8 +54,16 @@ COVALENT = {"H": 0.31, "B": 0.84, "C": 0.76, "N": 0.71, "O": 0.66, "F": 0.57, "P
 
 def load_geometry(abbr, source):
     name = safe_name(abbr)
-    if source == "reopt":
-        lines = (ROOT / "calculations" / "conformers_r2scan3c" / "outputs" / f"{name}.best.xyz").read_text().splitlines()
+    if source in ("reopt", "cosmo"):
+        reopt = ROOT / "calculations" / "conformers_r2scan3c"
+        if source == "reopt":
+            path = reopt / "outputs" / f"{name}.best.xyz"
+        else:
+            sel = pd.read_csv(reopt / "selected_cosmo.tsv", sep="\t").set_index("ion").xyz
+            if name not in sel.index:
+                raise FileNotFoundError(name)
+            path = reopt / sel[name]
+        lines = path.read_text().splitlines()
         n = int(lines[0])
         return [(l.split()[0], *map(float, l.split()[1:4])) for l in lines[2:2 + n]]
     text = (ROOT / "calculations" / "ions" / f"{name}.out").read_text(errors="ignore")
@@ -156,7 +167,8 @@ def write_starts(path, title, host, guest, kind, rng):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--geometries", choices=["current", "reopt"], default="current")
+    ap.add_argument("--geometries", choices=["current", "reopt", "cosmo"], default="current")
+    ap.add_argument("--dest", type=Path, default=DEST)
     ap.add_argument("--only", nargs="*", help="system names to write (default: all)")
     args = ap.parse_args()
     man = pd.read_csv(MANIFEST).set_index("ion_abbreviation")
@@ -165,7 +177,8 @@ def main():
     systems += [("co2", f"{safe_name(a)}__CO2", a, "CO2", -1) for a in sorted(data.anion.unique())]
     if args.only:
         systems = [s for s in systems if s[1] in args.only]
-    (DEST / "starts").mkdir(parents=True, exist_ok=True)
+    dest = args.dest.resolve()
+    (dest / "starts").mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(SEED)
     rows, skipped = [], []
     cache = {}
@@ -178,11 +191,11 @@ def main():
             continue
         if kind == "pair":
             assert man.loc[host_abbr, "charge"] == 1 and man.loc[guest_abbr, "charge"] == -1, name
-        n = write_starts(DEST / "starts" / f"{name}.xyz", f"{host_abbr}{guest_abbr}", host, guest, kind, rng)
+        n = write_starts(dest / "starts" / f"{name}.xyz", f"{host_abbr}{guest_abbr}", host, guest, kind, rng)
         rows.append(dict(system=name, kind=kind, host=host_abbr, guest=guest_abbr, charge=charge,
                          n_host_atoms=len(host), n_atoms=len(host) + len(guest), n_starts=n))
     tab = pd.DataFrame(rows)
-    tab.to_csv(DEST / "systems.tsv", sep="\t", index=False)
+    tab.to_csv(dest / "systems.tsv", sep="\t", index=False)
     print(f"{len(tab)} systems ({(tab.kind == 'pair').sum()} ion pairs, {(tab.kind == 'co2').sum()} anion-CO2), "
           f"{tab.n_starts.sum()} starts; geometries: {args.geometries}")
     print(f"starts per system: min {tab.n_starts.min()}, median {tab.n_starts.median():.0f}, max {tab.n_starts.max()}")

@@ -7,9 +7,15 @@ with %pal for the parallel-ORCA timing test.
 Output: calculations/ions_wb97xd3/inputs/<ion>.inp, <ion>__pal4.inp, <ion>__pal16.inp,
         calculations/ions_wb97xd3/manifest.csv
 
+With --structures cosmo (1 Dec 2026): the same single points for the 62 dataset ions on the structures
+chosen in roadmap step 3.2 by the lowest energy in the COSMO conductor
+(calculations/conformers_r2scan3c/selected_cosmo.tsv, from scripts/check_conformer_cosmors.py adopt),
+written to calculations/ions_wb97xd3_cosmo/ (no parallel test).
+
 Run from the repository root:
-    python scripts/make_ion_singlepoints.py
+    python scripts/make_ion_singlepoints.py [--structures current|cosmo]
 """
+import argparse
 import re
 from pathlib import Path
 
@@ -48,7 +54,32 @@ def write_input(path, title, charge, atoms, nprocs=None):
     path.write_text("\n".join(lines) + "\n")
 
 
+def main_cosmo():
+    reopt = ROOT / "calculations" / "conformers_r2scan3c"
+    dest = ROOT / "calculations" / "ions_wb97xd3_cosmo"
+    (dest / "inputs").mkdir(parents=True, exist_ok=True)
+    types = pd.read_csv(IONS).drop_duplicates("ion_abbreviation").set_index("ion_abbreviation").ion_type
+    abbr_of = {safe_name(a): a for a in types.index}
+    rows = []
+    for r in pd.read_csv(reopt / "selected_cosmo.tsv", sep="\t").itertuples():
+        abbr = abbr_of[r.ion]
+        lines = (reopt / r.xyz).read_text().splitlines()
+        atoms = [l.split()[:4] for l in lines[2:2 + int(lines[0])]]
+        charge = 1 if types[abbr] == "cation" else -1
+        write_input(dest / "inputs" / f"{r.ion}.inp", f"{abbr}: wB97X-D3/def2-TZVPD single point on the r2SCAN-3c "
+                    f"structure {r.candidate} of step 3.2 (calculations/conformers_r2scan3c/{r.xyz})", charge, atoms)
+        rows.append({"ion_abbreviation": abbr, "file": r.ion, "ion_type": types[abbr], "charge": charge,
+                     "n_atoms": len(atoms), "nprocs": 1, "structure": r.candidate})
+    man = pd.DataFrame(rows)
+    man.to_csv(dest / "manifest.csv", index=False)
+    print(f"{len(man)} ions in {dest.relative_to(ROOT)}; atoms", man.n_atoms.describe()[["min", "50%", "max"]].to_dict())
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--structures", choices=["current", "cosmo"], default="current")
+    if ap.parse_args().structures == "cosmo":
+        return main_cosmo()
     ions = pd.read_csv(IONS).drop_duplicates("ion_abbreviation")
     (DEST / "inputs").mkdir(parents=True, exist_ok=True)
     rows, skipped = [], []
