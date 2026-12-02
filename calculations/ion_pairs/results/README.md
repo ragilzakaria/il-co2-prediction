@@ -67,7 +67,25 @@ the bonding came from GFN2-xTB. E_int in kJ/mol, first run → fixed:
 
 The anion families now give smooth trends: sulfates and sulfonates −34 to −37, phosphates −40 to −42,
 carboxylates ([TFA], [C3F7CO2]) −38 to −41, [NO3] −43, the diffuse fluorinated anions −16 to −28. CO₂
-binds most strongly where the charge sits on a few oxygen atoms. No published anion–CO₂ values are in
-`data/literature_reference/` yet (Sudha & Khanna 2009, MP2, is listed there to fetch). The 110 ion pairs
+binds most strongly where the charge sits on a few oxygen atoms.
+
+**Checked against published values** (2 Dec 2026, `scripts/check_anion_co2_reference.py`, job 577653,
+`calculations/anion_co2_reference/comparison.csv`). Indarto & Palgunadi 2012 (*Ionics* 18, 143) give MP2/6-311+G(d)
+counterpoise binding energies against relaxed monomers for four of our anions. On our complex geometries
+(kJ/mol):
+
+| Complex | ours, E_int (step 3.5) | ours + counterpoise | + deformation (binding) | their method on our geometry | published | DLPNO-CCSD(T)/aug-cc-pVTZ + CP, E_int |
+|---|---|---|---|---|---|---|
+| [BF4]⁻·CO₂ | −28.3 | −27.7 | −24.8 | −18.0 | −18.8 | −28.7 |
+| [PF6]⁻·CO₂ | −21.6 | −21.0 | −19.3 | −13.2 | −13.8 | −22.0 |
+| [DMPO4]⁻·CO₂ | −40.3 | −39.6 | −33.0 | −23.7 | −25.1 | −38.8 |
+| [DEPO4]⁻·CO₂ | −41.8 | −41.0 | −34.9 | −24.0 | −22.6 | (not finished in 12 h) |
+
+Their method on our geometries reproduces the published numbers to 0.6–1.4 kJ/mol (mean +0.3), so our
+complexes are the same minima. Our ωB97X-D3 counterpoise interaction energies are within 0.8–1.0 kJ/mol of
+DLPNO-CCSD(T)/aug-cc-pVTZ, while MP2/6-311+G(d) with counterpoise is 7–9 kJ/mol too weak (its basis-set
+superposition error is about 9 kJ/mol). The gap between our step-3.5 values and the published ones is
+therefore definition (counterpoise 0.6–0.8, deformation 2–7) plus the small MP2 basis, not an error in
+ours. The 110 ion pairs
 are unchanged. The N-donor ion pairs that lost starts ([C4PY][SCN], [BMIM][C(CN)₃], [C4PY][DCA], …) wait
 for the selective rerun after step 3.2, with the direct path.

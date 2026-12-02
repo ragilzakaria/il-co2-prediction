@@ -2,7 +2,8 @@
 
 Inputs (raw/, one file per source, extracted from the papers listed in README.md):
   karu2018_pairs.csv, il2013_identified.csv, xtbdb_pairs.csv, xtbdb_ions.csv,
-  hunt2025_ion_IE.csv, palomar2011_cosmors.csv, doherty2017_md.csv, kerle2017_md_henry.csv
+  hunt2025_ion_IE.csv, palomar2011_cosmors.csv, doherty2017_md.csv, kerle2017_md_henry.csv,
+  indarto2012_anion_co2.csv
 
 Outputs:
   reference_values.csv  one row per (system, quantity, method, source, conditions)
@@ -34,6 +35,8 @@ SRC = {
                     "Tables 2 and 6 (open access)"),
     "kerle2017": ("Kerlé et al. 2017, Phys. Chem. Chem. Phys. 19, 1770", "10.1039/C6CP06792A",
                   "Table 2 (open access)"),
+    "indarto2012": ("Indarto & Palgunadi 2012, Ionics 18, 143", "10.1007/s11581-011-0606-7",
+                    "Table 1, Table 2 and text p. 146"),
 }
 COLS = ["cation", "anion", "ion", "category", "quantity", "value", "uncertainty", "units", "method",
         "conditions", "experiment_same_conditions", "source", "doi", "location"]
@@ -111,6 +114,12 @@ def rows():
                    value=r["H_CO2_sim_bar"], uncertainty=r["uncertainty_bar"], units="bar",
                    method="MD, non-polarisable force field; solvation free energy (Widom/BAR)",
                    conditions=f"T = {r['T_K']} K, infinite dilution", source=s, doi=d, location=loc)
+
+    s, d, _ = SRC["indarto2012"]
+    for r in csv.DictReader(open(RAW / "indarto2012_anion_co2.csv")):
+        yield dict(anion=r["anion"], category="QM anion-CO2 complex", quantity="binding energy (vs relaxed monomers)",
+                   value=f"{float(r['E_binding_kcalmol']) * 4.184:.1f}", units="kJ/mol", method=r["method"],
+                   conditions="gas phase, one minimum", source=s, doi=d, location=r["location"])
 
 
 IONS = list(csv.DictReader(open(DATA / "ions" / "ions_with_smiles.csv")))

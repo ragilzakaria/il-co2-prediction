@@ -35,6 +35,7 @@ column. Nothing was typed from memory.
 | Palomar et al. 2011, *Ind. Eng. Chem. Res.* 50, 3452. [doi:10.1021/ie101572m](https://doi.org/10.1021/ie101572m), SI Tables S3–S4. | CO₂ Henry constants from COSMO-RS, next to experiment | COSMO-RS. Ion-pair and separate-ion models, gas-phase geometries (see the paper for the parametrisation). | 28 pairs with imidazolium and pyrrolidinium cations and [BF4], [PF6], [Tf2N], [DCA], [TfO] and [MeSO4] |
 | Doherty et al. 2017, *J. Chem. Theory Comput.* 13, 6131. [doi:10.1021/acs.jctc.7b00520](https://doi.org/10.1021/acs.jctc.7b00520), Tables 2 and 6. | Simulated density and viscosity at 298 K, next to experiment | OPLS-2009IL force field, with full charges and with charges scaled by 0.8 | 21 [EMIM], [BMIM] and [OMIM] pairs |
 | Kerlé et al. 2017, *PCCP* 19, 1770. [doi:10.1039/C6CP06792A](https://doi.org/10.1039/C6CP06792A), Table 2. | Simulated CO₂ Henry constants at 300–500 K | MD with solvation free energies | [C₂/C₄/C₆/C₈mim][Tf2N] |
+| Indarto & Palgunadi 2012, *Ionics* 18, 143. [doi:10.1007/s11581-011-0606-7](https://doi.org/10.1007/s11581-011-0606-7), Table 1, Table 2 and text. | Anion–CO₂ binding energies (counterpoise, relaxed monomers) | MP2/6-311+G(d) on MP2 geometries | [BF4], [PF6], [Me₂PO₄] = [DMPO4], [Et₂PO₄] = [DEPO4] |
 
 ## How to use it for validation
 
@@ -89,7 +90,7 @@ column. Nothing was typed from memory.
 ## Sources worth fetching next
 
 - **Ong & Ceder 2010, *Electrochim. Acta* 55, 3804:** B3LYP ionisation and electron affinity values for more than 200 ions. MIT DSpace was blocking access on the day of this search.
-- **Sudha & Khanna 2009:** MP2 anion–CO₂ binding energies for [BF4], [PF6], [Tf2N], [TfO] and [NO3].
+- **Bhargava & Balasubramanian 2007, *Chem. Phys. Lett.* 444, 242 ([doi:10.1016/j.cplett.2007.07.051](https://doi.org/10.1016/j.cplett.2007.07.051)):** DFT (CPMD) anion–CO₂ binding energies for 14 anions, 8 of them ours ([NO3], [BF4], [TFA], [PF6], [DCA], [TfO], [Tf2N], [methide]), with MP2 checks. BRIN has no ScienceDirect access to it (checked 1 Dec 2026). (An earlier note here cited "Sudha & Khanna 2009" for MP2 anion–CO₂ values; no such paper could be found, and Indarto & Palgunadi 2012 now covers the MP2 values.)
 - **Seymour et al. 2021, *PCCP* (probably doi:10.1039/D1CP02441H; not yet confirmed):** experimental ionisation energies for 60 ionic liquids. This is the experimental anchor for HOMO energies.
 - **Seeger & Izgorodina 2022, *J. Comput. Chem.*:** DLPNO-CCSD(T) benchmarks for protic and aprotic ion pairs. Useful for the ammonium cations.
 - **The IL195×8 set** (Carter-Fenk & Herbert 2022, *Mol. Phys.* 121, e2055504): IL-2013 pairs at 8 separations.
