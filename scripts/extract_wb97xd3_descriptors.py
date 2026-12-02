@@ -12,9 +12,15 @@ Writes
 Checks per ion: normal termination, SCF converged, closed shell with the expected charge, and for
 anions whether the HOMO is bound (negative), which it was not at r2SCAN-3c for [NO3]-.
 
+Structures (1 Dec 2026): the QM features use the step-3.2 structures chosen in the COSMO conductor. With the
+default --structures cosmo, the 62 dataset ions take their values from calculations/ions_wb97xd3_cosmo/outputs
+(job 577644, scripts/make_ion_singlepoints.py --structures cosmo); the other ions keep the run above. The column
+"structure" says which ("cosmo <candidate>" or "current"). --structures current gives the old table.
+
 Run from the repository root:
-    python scripts/extract_wb97xd3_descriptors.py
+    python scripts/extract_wb97xd3_descriptors.py [--structures cosmo|current]
 """
+import argparse
 import re
 from pathlib import Path
 
@@ -60,6 +66,9 @@ def parse(path):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--structures", choices=["cosmo", "current"], default="cosmo")
+    args = ap.parse_args()
     man = pd.read_csv(RUN / "manifest.csv")
     rows, missing = [], []
     for r in man.itertuples():
@@ -85,6 +94,19 @@ def main():
     for ion, g in t.groupby("ion_abbreviation"):
         assert g.Energy_Hartree.max() - g.Energy_Hartree.min() < 1e-6, ion
     ions = df[~df.file.str.contains("__pal")].drop(columns=["file", "nprocs"])
+    ions.insert(3, "structure", "current")
+    if args.structures == "cosmo":
+        crun = ROOT / "calculations" / "ions_wb97xd3_cosmo"
+        new = []
+        for r in pd.read_csv(crun / "manifest.csv").itertuples():
+            rec = parse(crun / "outputs" / f"{r.file}.out")
+            assert rec is not None, f"{r.file}: no finished single point in {crun}"
+            assert rec["charge"] == r.charge and rec["multiplicity"] == 1, r.file
+            new.append({"ion_abbreviation": r.ion_abbreviation, "ion_type": r.ion_type,
+                        "structure": f"cosmo {r.structure}", **rec})
+        new = pd.DataFrame(new).drop(columns=["nprocs"])
+        ions = pd.concat([ions[~ions.ion_abbreviation.isin(new.ion_abbreviation)], new])[ions.columns]
+        print(f"{len(new)} ions from the COSMO-phase structures ({crun.relative_to(ROOT)})")
     ions.to_csv(OUT, index=False)
 
     print(f"{len(ions)} of {(~man.file.str.contains('__pal')).sum()} ions -> {OUT.relative_to(ROOT)}")
