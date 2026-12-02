@@ -39,6 +39,13 @@ def sig_cols(suffix=""):
     return [f"{side}_sig_{m}{suffix}" for side in SIDES for m in MOMENTS]
 
 
+def phase5_cols(base):
+    """The Phase 5 feature set: T, P, atom counts, the wB97X-D3 ion descriptors, ln K_H (openCOSMO-RS, 25 C) and
+    the σ-moments. Chosen 2 Dec 2026 by nested leave-one-anion-out selection against wB97X-D3 + σ
+    (scripts/check_nested_selection.py); before that the set was wB97X-D3 + σ without ln K_H."""
+    return base["wb97xd3_KH"] + sig_cols()
+
+
 def prepare():
     df, y, sets = prepare_kh()
     sm = pd.read_csv(SIGMA).set_index("ion_abbreviation")[MOMENTS]

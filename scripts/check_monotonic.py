@@ -6,7 +6,7 @@ raise x(CO2) and only 53 of 8950 steps drop by more than 0.01; at about the same
 temperature steps lower it. Gradient boosting can enforce this exactly with monotonic constraints
 (HistGradientBoostingRegressor monotonic_cst: +1 for pressure, -1 for temperature).
 
-Model: gradient boosting on σ-moments + wB97X-D3 + counts (the Phase 5 set), leave-one-anion-out,
+Model: gradient boosting on σ-moments + ln K_H + wB97X-D3 + counts (the Phase 5 set), leave-one-anion-out,
 curated dataset; constraints none, P, T and P+T; seeds 42, 1, 2, 3, 4 (the seed only changes the
 early-stopping split).
 
@@ -38,7 +38,7 @@ from sklearn.model_selection import LeaveOneGroupOut
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_cosmors_feature import OUT, arg  # noqa: E402
-from check_sigma_moments_feature import prepare, sig_cols  # noqa: E402
+from check_sigma_moments_feature import phase5_cols, prepare  # noqa: E402
 from check_validation import SEED  # noqa: E402
 
 CONSTRAINTS = {"none": {}, "P": {"Pressure_kPa": 1}, "T": {"Temperature_K": -1},
@@ -49,7 +49,7 @@ _W = {}
 
 def _init():
     df, y, base, _ = prepare()
-    cols = base["wb97xd3"] + sig_cols()
+    cols = phase5_cols(base)
     _W.update(df=df, y=y, cols=cols, X=df[cols].to_numpy(float))
 
 

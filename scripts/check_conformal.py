@@ -1,7 +1,7 @@
 """Prediction intervals for new anions: does conformal calibration hold under leave-one-anion-out shift?
 
-Model: gradient boosting on the Phase 5 feature set (σ-moments + wB97X-D3 + counts, as
-scripts/check_seed_spread.py "wb97xd3_sig"), curated dataset, leave-one-anion-out (23 folds).
+Model: gradient boosting on the Phase 5 feature set (σ-moments + ln K_H + wB97X-D3 + counts, as
+scripts/check_seed_spread.py "wb97xd3_KH_sig"; check_sigma_moments_feature.phase5_cols), curated dataset, leave-one-anion-out (23 folds).
 
 For every held-out anion a, the interval for its points comes from calibration scores computed only
 on the other 22 anions, in one of these ways:
@@ -64,7 +64,7 @@ from sklearn.model_selection import KFold
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_cosmors_feature import OUT, arg  # noqa: E402
-from check_sigma_moments_feature import prepare, sig_cols  # noqa: E402
+from check_sigma_moments_feature import phase5_cols, prepare  # noqa: E402
 from check_validation import SEED  # noqa: E402
 
 LEVELS = (0.10, 0.20)        # miscoverage alpha
@@ -112,7 +112,7 @@ def model(kind):
 
 def _init():
     df, y, base, _ = prepare()
-    _W.update(y=y, g=df.anion.to_numpy(), X=df[base["wb97xd3"] + sig_cols()].to_numpy(float))
+    _W.update(y=y, g=df.anion.to_numpy(), X=df[phase5_cols(base)].to_numpy(float))
 
 
 def _fit(task):

@@ -16,7 +16,7 @@ Both: h1 is a van 't Hoff term, Delta H_sol = -R h1 kJ/mol (h1 = 1.88 is -15.6 k
 1. Law check: each law fitted to each IL (and to each data set) on its own; Henry constants at the
    Palomar et al. 2011 temperatures against their experimental values (17 of their 18 ILs are in our
    data; data/literature_reference/raw/palomar2011_cosmors.csv).
-2. Projection: leave-one-anion-out gradient boosting (σ-moments + wB97X-D3 + counts, seeds 42, 1-4);
+2. Projection: leave-one-anion-out gradient boosting (the Phase 5 set: σ-moments + ln K_H + wB97X-D3 + counts, seeds 42, 1-4);
    for every IL of the held-out anion the law is fitted to the boosting predictions at the conditions
    asked for (its T, P points; no measured x is used). The result is the law's prediction. For the
    henry law, the projected K_H of the Palomar ILs is a prediction for an anion the model never saw.
@@ -52,7 +52,7 @@ from sklearn.tree import DecisionTreeRegressor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from check_cosmors_feature import OUT, ROOT, arg  # noqa: E402
 from check_monotonic import TOL, curves, violates  # noqa: E402
-from check_sigma_moments_feature import prepare, sig_cols  # noqa: E402
+from check_sigma_moments_feature import phase5_cols, prepare  # noqa: E402
 from check_validation import SEED  # noqa: E402
 from co2_fugacity import fugacity  # noqa: E402
 
@@ -122,7 +122,7 @@ def fit_law(lw, target, lnf, it, robust=True, prior_weight=0.01):
 
 def _init():
     df, y, base, _ = prepare()
-    cols = base["wb97xd3"] + sig_cols()
+    cols = phase5_cols(base)
     _W.update(df=df, y=y, X=df[cols].to_numpy(float), g=df.anion.to_numpy())
 
 
@@ -158,7 +158,7 @@ def main():
     n_seeds, workers = arg("--seeds", 5), arg("--workers", 7)
     seeds = [SEED] + list(range(1, n_seeds))
     df, y, base, _ = prepare()
-    cols = base["wb97xd3"] + sig_cols()
+    cols = phase5_cols(base)
     T, P = df.Temperature_K.to_numpy(), df.Pressure_kPa.to_numpy()
     lnf, it = np.log(fugacity(T, P)[1] / 1000), inv_t(T)
     il_rows = df.groupby("IL").indices
