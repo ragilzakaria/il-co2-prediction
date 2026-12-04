@@ -1,8 +1,9 @@
 """Roadmap step 5.2: compare the modern baselines (baselines/results/, from the GPU runs) with our
 gradient boosting on physics features, on the same leave-one-anion-out folds.
 
-Reference: gradient boosting on wB97X-D3 + counts + sigma-moments, 5 seeds (paper/data/physics_law_seeds.csv
-and physics_law_by_anion.csv, column "boosting"; pooled 0.0376, mean per-anion 0.0456).
+Reference: gradient boosting on the Phase 5 set, wB97X-D3 + counts + ln K_H + sigma-moments, 5 seeds
+(paper/data/physics_law_seeds.csv and physics_law_by_anion.csv, column "boosting"; pooled 0.0368, mean
+per-anion 0.0462).
 
 For every baseline (all seeds found): pooled MAE (mean and spread over seeds), mean per-anion MAE, the
 number of anions where it beats the reference, and a Wilcoxon signed-rank test over the 23 anions

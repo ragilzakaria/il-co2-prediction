@@ -2,21 +2,23 @@
 
 Do large pretrained or learned representations beat a handful of physics numbers for anions the model
 has never seen? Every baseline here uses the same 12,026 rows, the same 23 leave-one-anion-out folds and
-the same five seeds (42, 1, 2, 3, 4) as our gradient boosting on ωB97X-D3 + counts + σ-moments
-(pooled MAE 0.0376, mean per-anion 0.0456).
+the same five seeds (42, 1, 2, 3, 4) as our gradient boosting on the Phase 5 set, ωB97X-D3 + counts +
+ln K_H + σ-moments (pooled MAE 0.0368, mean per-anion 0.0462; chosen 2 Dec 2026 by nested selection,
+`scripts/check_nested_selection.py`).
 
 This folder is self-contained: copy it to the GPU machine, run there, and copy `results/` back.
 
 | Script | Baseline | Needs a GPU? |
 |---|---|---|
 | `run_chemprop.py --extra tp` | Chemprop message passing on the cation and anion graphs, with T and ln P only | yes (CPU: hours) |
-| `run_chemprop.py --extra phys` | Chemprop graphs + our 41 physics features | yes |
+| `run_chemprop.py --extra phys` | Chemprop graphs + our 42 physics features (the Phase 5 set) | yes |
 | `run_chemprop.py --extra tp --foundation chemeleon` | the same from CheMeleon, a pretrained Chemprop model | yes |
-| `run_tabpfn.py --features <set>` | TabPFN, a pretrained tabular model, on counts / wb97xd3 / wb97xd3_sigma | yes |
+| `run_tabpfn.py --features <set>` | TabPFN, a pretrained tabular model, on counts / wb97xd3 / wb97xd3_sigma / phase5 | yes |
 | `embed_mlip.py --model <m>`, then `run_embedding_gb.py --emb emb_<m>` | gradient boosting on per-ion embeddings of MACE-OFF23 or MACE-OMOL | no (embedding is quick; GB is CPU) |
 
 `inputs/` comes from `python scripts/export_baseline_inputs.py` in the repository (the rows in the order
-of every `paper/data` table, the feature sets, the ion SMILES and r²SCAN-3c geometries).
+of every `paper/data` table, the feature sets, the ion SMILES and r²SCAN-3c geometries: for each ion the
+step-3.2 structure that is lowest in the COSMO conductor, the one every QM feature comes from).
 
 ## Setup on the GPU machine
 
@@ -47,7 +49,7 @@ Then the full runs (all 23 anions, 5 seeds; write the log next to the results):
 python run_chemprop.py --extra tp 2>&1 | tee results/log_chemprop_tp.txt
 python run_chemprop.py --extra phys 2>&1 | tee results/log_chemprop_phys.txt
 python run_chemprop.py --extra tp --foundation chemeleon 2>&1 | tee results/log_chemprop_tp_chemeleon.txt
-python run_tabpfn.py --features wb97xd3_sigma 2>&1 | tee results/log_tabpfn_wb97xd3_sigma.txt
+python run_tabpfn.py --features phase5 2>&1 | tee results/log_tabpfn_phase5.txt
 python run_tabpfn.py --features counts 2>&1 | tee results/log_tabpfn_counts.txt
 python embed_mlip.py --model mace-omol
 python run_embedding_gb.py --emb emb_mace-off-medium --pool mean
@@ -71,7 +73,11 @@ better than our model, Wilcoxon test over anions).
 ## Checked so far (laptop, no GPU)
 
 - `run_embedding_gb.py` fed our own per-ion physics descriptors as the "embedding" (+ counts) reproduces
-  our model: pooled MAE 0.0369 against 0.0371 (seed 42; only the column order differs).
+  our model exactly: rerun 4 Dec on the new inputs, pooled MAE 0.03774 (seed 42), identical predictions
+  (largest difference 5e-7) to our gradient boosting on wB97X-D3 + σ with the same column order. In the
+  export's column order our model gives 0.0382: the column order alone moves the pooled MAE by 0.0005
+  (ties between equally good splits), about the seed spread. ln K_H is per IL, not per ion, so this route
+  cannot carry the Phase 5 set; compare embeddings with the Phase 5 reference with that in mind.
 - `compare_baselines.py` reads the runs, checks the row order against `paper/data`, and compares.
 - The Chemprop, TabPFN and MACE calls were checked against the current source of each package
   (Chemprop: the targets and extra descriptors are taken from the first component, so they sit on the
@@ -89,10 +95,14 @@ better than our model, Wilcoxon test over anions).
     MACE-OFF23 has no boron, so [BF4] and [TCB] get no embedding (left missing for gradient boosting).
   - CheMeleon weights (`chemeleon_mp.pt`, 34.9 MB, Zenodo 15460715): the download stalled on the first
     try; the script now writes to a `.part` file with a 60 s timeout, and `curl -C -` resumes it.
-- **Inputs to re-export:** on 1 Dec the QM features moved to the step-3.2 structures chosen in the COSMO
-  conductor (see `docs/ROADMAP.md`). `inputs/` and the MACE embeddings were made from the old structures
-  and are not committed; rerun `python scripts/export_baseline_inputs.py` and `embed_mlip.py` once the new
-  ωB97X-D3 single points (job 577644) are in.
+- **Inputs re-exported** (4 Dec) after the QM features moved to the step-3.2 structures chosen in the
+  COSMO conductor and the Phase 5 set gained ln K_H (see `docs/ROADMAP.md`). Checked: rows identical to
+  the previous export and to `paper/data`; the `phase5` columns equal what our model uses; only the 24
+  ωB97X-D3 and σ columns changed. 48 of the 62 geometries are a re-optimised CREST conformer (largest
+  change [OMPYR], radius of gyration +23 %). `chemprop --extra phys` and the TabPFN default now use
+  `phase5` (42 columns); `wb97xd3_sigma` stays in `feature_sets.json` for comparison. MACE-OFF23 medium
+  embeddings recomputed from the new geometries (60 of 62 ions; no boron). `inputs/` is still not
+  committed (regenerate it with the script).
 
 ## Fairness notes
 

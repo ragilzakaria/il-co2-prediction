@@ -9,7 +9,8 @@ ignore_pretraining_limits=True, which needs a large GPU and newer TabPFN version
 Feature sets (--features, from inputs/feature_sets.json; pressure enters as ln P):
   counts           T, P + element counts                       -> tabpfn_counts
   wb97xd3          + wB97X-D3 ion descriptors                    -> tabpfn_wb97xd3
-  wb97xd3_sigma    + COSMO-RS sigma-moments (the Phase 5 set)    -> tabpfn_wb97xd3_sigma
+  wb97xd3_sigma    + COSMO-RS sigma-moments                      -> tabpfn_wb97xd3_sigma
+  phase5           + COSMO-RS ln K_H and sigma-moments (the Phase 5 set) -> tabpfn_phase5
 
 --version v2 (default) is TabPFN v2 (Hollmann et al. 2025, Nature), whose weights download freely on first
 use. --version latest uses the newest model of the installed package (TabPFN-2.5 and later), which first
@@ -20,7 +21,7 @@ Output: results/tabpfn_<features>__seed<k>.csv (row, anion, y, pred)
 
 Run:
     python run_tabpfn.py --smoke
-    python run_tabpfn.py --features wb97xd3_sigma
+    python run_tabpfn.py --features phase5
     python run_tabpfn.py --features counts
 """
 import os
@@ -49,7 +50,7 @@ def context(df, tr, n, seed):
 
 def main():
     p = parser(__doc__.splitlines()[0])
-    p.add_argument("--features", default="wb97xd3_sigma")
+    p.add_argument("--features", default="phase5")
     p.add_argument("--max-context", type=int, default=10000)
     p.add_argument("--estimators", type=int, default=8, help="TabPFN n_estimators (its ensemble size)")
     p.add_argument("--version", choices=["v2", "latest"], default="v2")

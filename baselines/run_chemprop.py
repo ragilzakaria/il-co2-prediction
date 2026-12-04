@@ -8,8 +8,8 @@ regressor on x(CO2). Every fold: early stopping on the validation MSE of whole t
 
 Extra descriptors (--extra), standardised on the training rows of each fold:
   tp      T and ln P only: the graphs must carry all of the chemistry      -> chemprop_tp
-  phys    the Phase 5 set (wB97X-D3 + counts + sigma-moments, with T, P)   -> chemprop_phys
-          ("graph + physics": does a graph add anything to our 41 features?)
+  phys    the Phase 5 set (wB97X-D3 + counts + ln K_H + sigma-moments, with T, P) -> chemprop_phys
+          ("graph + physics": does a graph add anything to our 42 features?)
 
 --foundation chemeleon starts both message-passing blocks from CheMeleon (Burns et al. 2025, a Chemprop
 model pretrained on Mordred descriptors of 1M PubChem molecules), the pretrained-representation baseline.
@@ -40,7 +40,7 @@ CHEMELEON_URL = "https://zenodo.org/records/15460715/files/chemeleon_mp.pt"
 def extra_columns(sets, extra):
     if extra == "tp":
         return ["Temperature_K", "lnP"]
-    return [c if c != "Pressure_kPa" else "lnP" for c in sets["wb97xd3_sigma"]]
+    return [c if c != "Pressure_kPa" else "lnP" for c in sets["phase5"]]
 
 
 def message_passing(foundation, nn, torch):
