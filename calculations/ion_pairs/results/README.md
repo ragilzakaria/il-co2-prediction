@@ -24,10 +24,10 @@ outputs, not in git).
 | Reference | n | MAD (kJ/mol) | Mean signed | Max abs | Spearman |
 |---|---|---|---|---|---|
 | Karu 2018, DLPNO-CCSD(T)/CBS | 16 | 3.0 | −0.7 | 10.2 | 0.97 |
-| IL-2013, CCSD(T)/CBS (lowest structure per pair) | 3 | 1.9 | +1.9 | 4.3 | 1.00 |
+| IL-2013, CCSD(T)/CBS (lowest structure per pair) | 13 | 4.3 | −0.6 | 16.0 | 0.98 |
 | Stavarache 2026, PBE-D3(BJ)/DZP, no CP (not a reference, a cross-check) | 25 | mean signed +0.6, SD 8.5 | | | 0.92 |
 
-Within the 3–5 kJ/mol expected for this level (IL-2013). The two largest deviations, [BMIM][C(CN)₃]
+(IL-2013 row corrected 6 Dec: the first count matched only 3 of the 13 pairs that `data/literature_reference/reference_values.csv` has for our systems; over all 13 the largest deviations are [C3MPYR][Tf2N] −16.0, where IL-2013 reports a single structure and ours is more strongly bound, and [BMIM][DCA] +6.1 and [EMIM][DCA] +4.3, where GFN2-xTB kept 10 of 21–22 starts.) Within the 3–5 kJ/mol expected for this level (IL-2013). The two largest deviations, [BMIM][C(CN)₃]
 (−10.2) and [C4PY][SCN] (+8.8), are systems where most GFN2-xTB starts were thrown out (next section),
 so stage B saw few structures.
 
@@ -89,3 +89,37 @@ therefore definition (counterpoise 0.6–0.8, deformation 2–7) plus the small 
 ours. The 110 ion pairs
 are unchanged. The N-donor ion pairs that lost starts ([C4PY][SCN], [BMIM][C(CN)₃], [C4PY][DCA], …) wait
 for the selective rerun after step 3.2, with the direct path.
+
+## Rerun of 29 pairs on the COSMO-phase structures (step 3.2 → 3.5)
+
+After step 3.2 every QM feature uses, per ion, the structure lowest in the COSMO conductor
+(`calculations/conformers_r2scan3c/selected_cosmo.tsv`). 15 dataset ions changed by more than 1 kcal/mol
+there, in 29 ion pairs (no CO₂ complex). Those 29 were rerun from scratch with the same pipeline in
+`calculations/ion_pairs_cosmo/` (726 GFN2-xTB starts, 85 r²SCAN-3c optimisations, 87 ωB97X-D3 single
+points): job 577645 (2–3 Dec) hit its 23 h limit with 11 of the 87 single points done, job 578539 (3–4 Dec,
+3.4 h) finished the rest; all runs ended normally. `scripts/merge_ion_pairs.py` writes
+**`results_current.tsv`**, the table to use: all 133 systems, the 29 from the rerun (`run = cosmo`), the
+other 104 from the first run. The first-run `results.tsv` stays as it was.
+
+Old → new E_int over the 29 (`calculations/ion_pairs_cosmo/results/comparison.tsv`): mean +2.0, median +0.9,
+mean |change| 5.1 kJ/mol, from −8.5 ([BMPYR][Tf2N]) to +23.8 ([thma][MeSO4]); the complex is lower in total
+gas-phase energy for 23 of 29 (the new search found lower minima even though the cation structures were
+chosen in the conductor). Largest changes: [thma][MeSO4] +23.8 (complex 27 kJ/mol higher: the extended
+cation chosen in the conductor binds the anion less well in the gas phase), [BBIM][MeSO3] +11.2,
+[N1,4,4,4][MeSO4] +10.4, [BMPYR][Tf2N] −8.5. GFN2-xTB changed the bonding in 57 of 726 starts; most in
+[P2,4,4,4][DEPO4] (21 of 27), [PMPip][FSA] (11 of 28), [OMIM][SCN] (9 of 24), [OMIM][C(CN)₃] (8 of 23).
+
+Against the references, merged table (kJ/mol; first run in brackets):
+
+| Reference | n | MAD | Mean signed | Max abs | Spearman |
+|---|---|---|---|---|---|
+| Karu 2018, DLPNO-CCSD(T)/CBS | 16 | 4.2 (3.0) | −2.2 (−0.7) | 10.2 (10.2) | 0.96 (0.97) |
+| IL-2013, CCSD(T)/CBS | 13 | 4.5 (4.3) | −0.8 (−0.6) | 16.0 (16.0) | 0.98 (0.98) |
+| Stavarache 2026, PBE-D3(BJ), binding energy (cross-check) | 25 | 5.8 (6.5) | +0.3 (+0.6) | 16.6 (16.6) | 0.93 (0.92) |
+
+The Karu MAD rises because five of its 16 pairs are [BMPYR] pairs, and the new [BMPYR] conformer binds
+every anion 2–9 kJ/mol more strongly (DLPNO-CCSD(T) − ours: [Tf2N] +8.8, [TfO] +6.0, [SCN] +5.4,
+[C(CN)₃] +4.4, [DCA] +0.1; first run −2.1 to +1.9). These are different structures, not a method error:
+Karu's values are for their B2PLYP-D3 minimum, and on the published geometries our ωB97X-D3 has a MAD of 3.7 kJ/mol
+(3.0 without [Cl]⁻) against the coupled-cluster values (step 2.1, `calculations/benchmark_ion_pairs/RESULTS.md`). Every new [BMPYR] pair is also
+lower in total energy (4–12 kJ/mol). Still within the 3–5 kJ/mol expected for this level.
