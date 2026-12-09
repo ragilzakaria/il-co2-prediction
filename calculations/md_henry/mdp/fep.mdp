@@ -1,0 +1,57 @@
+; One lambda window of the CO2 decoupling (state LAMBDA of 21): 6 ns NPT at 298.15 K, the first 1 ns is discarded in
+; the analysis. Charges are switched off first (5 states), then the Lennard-Jones terms with soft-core (16 states).
+; couple-intramol = no: only CO2-solvent interactions change. dhdl.xvg holds dH/dlambda and the energy differences
+; to all 21 states every 1 ps (TI, BAR and MBAR from the same file).
+integrator               = sd
+dt                       = 0.001
+comm-mode                = Linear
+nstcalcenergy            = 100
+nstenergy                = 1000
+nstlog                   = 10000
+nsteps                   = 6000000
+nstxout-compressed       = 0
+tc-grps                  = System
+tau-t                    = 1.0
+ref-t                    = 298.15
+pcoupl                   = C-rescale
+pcoupltype               = isotropic
+tau-p                    = 2.0
+ref-p                    = 1.0
+compressibility          = 4.5e-5
+gen-vel                  = no
+continuation             = yes
+
+free-energy              = yes
+init-lambda-state        = LAMBDA
+couple-moltype           = CO2
+couple-lambda0           = vdw-q
+couple-lambda1           = none
+couple-intramol          = no
+;                          0    1    2    3    4    5    6    7    8    9    10   11   12   13   14   15   16   17   18   19   20
+coul-lambdas             = 0.00 0.25 0.50 0.75 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00 1.00
+vdw-lambdas              = 0.00 0.00 0.00 0.00 0.00 0.05 0.10 0.20 0.30 0.40 0.50 0.55 0.60 0.65 0.70 0.75 0.80 0.85 0.90 0.95 1.00
+sc-alpha                 = 0.5
+sc-power                 = 1
+sc-sigma                 = 0.3
+sc-r-power               = 6
+nstdhdl                  = 1000
+calc-lambda-neighbors    = -1
+dhdl-derivatives         = yes
+dhdl-print-energy        = no
+separate-dhdl-file       = yes
+
+; nonbonded and constraints as in step 4.1 (../md_forcefield/mdp)
+cutoff-scheme            = Verlet
+nstlist                  = 20
+pbc                      = xyz
+coulombtype              = PME
+rcoulomb                 = 1.3
+vdwtype                  = PME          ; LJ-PME
+rvdw                     = 1.3
+fourierspacing           = 0.15
+pme-order                = 4
+ewald-rtol               = 1e-5
+constraints              = h-bonds
+constraint-algorithm     = lincs
+lincs-order              = 4
+lincs-iter               = 2

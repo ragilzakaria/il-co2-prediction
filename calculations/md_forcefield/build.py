@@ -10,6 +10,7 @@ Each system gets <name>/conf.pdb (Packmol, 500 ion pairs at 80 % of the experime
 (with its .itp files next to it) and <name>/box_nm.txt. Runs on Mahameru, needs Python with numpy (fftool) and Packmol:
     module load gcc/12.2.0 earth/miniconda3/25.9.1-3 nuclear/packmol/20.14.4
     python3 build.py [name ...]          (default: every system in systems.tsv; existing folders are skipped)
+    MD_DIR=<folder> python3 build.py     reads <folder>/systems.tsv and builds there instead (used by ../md_henry)
 Force-field checkouts: $FFDIR (default ~/software/forcefields), versions in forcefields.txt.
 """
 import csv
@@ -20,6 +21,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = os.environ.get("MD_DIR") or HERE  # step 4.2 (../md_henry) builds its own systems.tsv with this script
 FFDIR = os.path.expanduser(os.environ.get("FFDIR", "~/software/forcefields"))
 NA = 6.02214076e23
 START_FRACTION = 0.8  # Packmol packs at 80 % of the experimental density; the NPT stages compress the box

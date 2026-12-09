@@ -3,7 +3,7 @@
 Inputs (raw/, one file per source, extracted from the papers listed in README.md):
   karu2018_pairs.csv, il2013_identified.csv, xtbdb_pairs.csv, xtbdb_ions.csv,
   hunt2025_ion_IE.csv, palomar2011_cosmors.csv, doherty2017_md.csv, kerle2017_md_henry.csv,
-  indarto2012_anion_co2.csv, exp_dHsol_co2.csv
+  indarto2012_anion_co2.csv, exp_dHsol_co2.csv, exp_henry_co2.csv
 
 Outputs:
   reference_values.csv  one row per (system, quantity, method, source, conditions)
@@ -129,6 +129,13 @@ def rows():
                    value=r["dH_kJ_mol"], uncertainty=r["uncertainty_kJ_mol"], units="kJ/mol",
                    method="van 't Hoff slope of the Henry constant (gravimetric or pressure-drop absorption)",
                    conditions=f"{r['T_range_C']} C, low pressure", source=s, doi=d, location=r["location"])
+
+    for r in csv.DictReader(open(RAW / "exp_henry_co2.csv")):
+        s, d, _ = SRC[r["source_key"]]
+        yield dict(cation=r["cation"], anion=r["anion"], category="experiment", quantity="CO2 Henry constant",
+                   value=r["H_bar"], uncertainty=r["uncertainty_bar"], units="bar",
+                   method="limiting slope p/x of low-pressure absorption (gravimetric)",
+                   conditions=f"T = {r['T_C']} C", source=s, doi=d, location=r["location"])
 
 IONS = list(csv.DictReader(open(DATA / "ions" / "ions_with_smiles.csv")))
 CATIONS = {r["ion_abbreviation"] for r in IONS if r["ion_type"] == "cation"}

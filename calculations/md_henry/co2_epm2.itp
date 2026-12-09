@@ -1,0 +1,34 @@
+; CO2, EPM2 model (Harris & Yung, J. Phys. Chem. 99, 12021, 1995), rigid, parameters as listed in Table 1 of
+; Kerle et al. 2017 (Phys. Chem. Chem. Phys. 19, 1770): C eps/kB 28.129 K, sigma 2.757 A, q +0.6512;
+; O eps/kB 80.507 K, sigma 3.033 A, q -0.3256; C=O 1.149 A. Uncharged by the 0.8 ion scaling (neutral molecule).
+; Rigid linear molecule in GROMACS: two mass sites M1, M2 (half the CO2 mass each, 0.097974 nm from the centre, which
+; keeps the moment of inertia of the real molecule) joined by one constraint; C and both O are massless virtual sites
+; on that line. The atom types CO2C, CO2O, CO2M and the CO2-ion Lennard-Jones cross terms (Lorentz-Berthelot, as
+; EPM2 was fitted) are added to the system topology by make_top.py.
+
+[ moleculetype ]
+; name  nrexcl
+CO2     1
+
+[ atoms ]
+;  nr  type  resnr  res  atom  cgnr  charge    mass
+   1   CO2M  1      CO2  M1    1     0.0000    22.0049
+   2   CO2M  1      CO2  M2    1     0.0000    22.0049
+   3   CO2C  1      CO2  C     1     0.6512    0.0
+   4   CO2O  1      CO2  O1    1    -0.3256    0.0
+   5   CO2O  1      CO2  O2    1    -0.3256    0.0
+
+[ constraints ]
+   1   2   1   0.195949
+
+[ virtual_sites2 ]
+; site  i  j  funct  a      (x = (1 - a) x_i + a x_j)
+   3    1  2  1      0.500000
+   4    1  2  1      -0.086378
+   5    1  2  1      1.086378
+
+[ exclusions ]
+   1  2  3  4  5
+   2  3  4  5
+   3  4  5
+   4  5
