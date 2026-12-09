@@ -15,8 +15,14 @@ LJ-PME, 1.3 nm cut-offs, v-rescale at 298.15 K, 5 ns NPT equilibration with Bere
 periodic-perturbation method, 10 ns per acceleration amplitude (they used 4-8 amplitudes in 0.01-0.24 nm/ps^2),
 extrapolated linearly to zero amplitude. Differences from theirs: a hot start (0.2 ns NVT and 2 ns NPT at 500 K,
 1 ns cooling) because our boxes start from Packmol at 80 % density; a 20 ns production with C-rescale instead of
-40 ns with Berendsen; four amplitudes (0.02, 0.05, 0.10, 0.15 nm/ps^2) in NVT from the production frame nearest the
-mean volume; GROMACS 2023.3 instead of 5.0.7.
+40 ns with Berendsen; three low amplitudes (0.01, 0.02, 0.03 nm/ps^2), 30 ns each, in NVT from the production frame
+nearest the mean volume; GROMACS 2023.3 instead of 5.0.7.
+
+Why low amplitudes and 30 ns: a first pass with 10 ns at 0.02, 0.05, 0.10 and 0.15 nm/ps^2 on `bmim_bf4_opls`
+(9 Dec, kept in `<system>/results/visc_10ns/`) gave 93 +- 15, 35 +- 3, 5.5 and 2.1 cP at 298-302 K: strong shear
+thinning above 0.02 (peak shear rates about 2e8 s^-1 at 0.02 and 1e9 s^-1 at 0.05), so a straight line through those
+amplitudes is meaningless (12.5 cP at zero). Only the near-Newtonian range can be extrapolated, and there the noise
+grows as 1/amplitude, hence three times longer runs. Density of the same system: 1.149 g/cm3 (Doherty 1.150).
 
 Files:
 - `systems.tsv`: the systems; `forcefields.txt`: the force-field checkouts (commits) on Mahameru

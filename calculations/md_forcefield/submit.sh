@@ -3,7 +3,7 @@
 # Doherty et al. 2017 (500 ion pairs, 1 fs, h-bond constraints, PME, 1.3 nm, v-rescale; viscosity by periodic
 # perturbation at several amplitudes, extrapolated to zero) with a hot start added because the boxes come from Packmol:
 #   em -> nvt_hot (0.2 ns, 500 K) -> npt_hot (2 ns, 500 K) -> npt_cool (1 ns to 298.15 K) -> npt_eq (5 ns)
-#      -> npt_prod (20 ns, density) -> visc_<a> (10 ns NVT each, from the production frame nearest the mean volume)
+#      -> npt_prod (20 ns, density) -> visc_<a> (30 ns NVT each, from the production frame nearest the mean volume)
 # Systems run one after another with all ranks. Finished stages are skipped and an interrupted stage continues from
 # its checkpoint, so if the job hits the time limit, submit it again. Builds missing systems first (build.py).
 #
@@ -18,7 +18,7 @@
 #SBATCH --time=23:00:00
 #SBATCH --output=%x_%j.log
 
-AMPLITUDES="${AMPLITUDES:-0.02 0.05 0.10 0.15}"   # nm/ps^2
+AMPLITUDES="${AMPLITUDES:-0.01 0.02 0.03}"   # nm/ps^2; higher ones shear-thin (see mdp/visc.mdp)
 LIMIT_S=$((23 * 3600)); START_S=$(date +%s)
 module purge
 # build first, without the GROMACS module: it loads python/3.9.16, which hides numpy from fftool

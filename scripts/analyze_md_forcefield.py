@@ -31,6 +31,13 @@ def xvg(path):
     return np.loadtxt([l for l in open(path) if not l.startswith(("#", "@"))])
 
 
+def xvg_columns(path):
+    """Data columns of a gmx energy .xvg by legend (gmx writes the terms in its own order, not the order asked for)."""
+    names = [l.split('"')[1] for l in open(path) if l.startswith("@ s") and "legend" in l]
+    v = xvg(path)
+    return v[:, 0], {n: v[:, i + 1] for i, n in enumerate(names)}
+
+
 def blocks(x, n=5):
     """Mean and standard error over n contiguous blocks."""
     b = np.array([c.mean() for c in np.array_split(x, n)])
@@ -43,11 +50,11 @@ def viscosity(d):
         if not (f.startswith("visc_") and f.endswith(".xvg")):
             continue
         a = float(f[5:-4])
-        v = xvg(os.path.join(d, f))
-        v = v[v[:, 0] - v[0, 0] >= 1000]  # drop the first ns while the velocity profile builds up
-        inv, inv_se = blocks(v[:, 1])
+        t, c = xvg_columns(os.path.join(d, f))
+        keep = t - t[0] >= 1000  # drop the first ns while the velocity profile builds up
+        inv, inv_se = blocks(c["1/Viscosity"][keep])
         eta = 1e3 / inv  # Pa s -> cP
-        rows.append(dict(a=a, eta_cP=eta, se=eta * inv_se / inv, T=v[:, 2].mean()))
+        rows.append(dict(a=a, eta_cP=eta, se=eta * inv_se / inv, T=c["Temperature"][keep].mean()))
     return pd.DataFrame(rows)
 
 
