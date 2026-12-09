@@ -3,7 +3,7 @@
 Inputs (raw/, one file per source, extracted from the papers listed in README.md):
   karu2018_pairs.csv, il2013_identified.csv, xtbdb_pairs.csv, xtbdb_ions.csv,
   hunt2025_ion_IE.csv, palomar2011_cosmors.csv, doherty2017_md.csv, kerle2017_md_henry.csv,
-  indarto2012_anion_co2.csv
+  indarto2012_anion_co2.csv, exp_dHsol_co2.csv
 
 Outputs:
   reference_values.csv  one row per (system, quantity, method, source, conditions)
@@ -35,12 +35,14 @@ SRC = {
                     "Tables 2 and 6 (open access)"),
     "kerle2017": ("Kerlé et al. 2017, Phys. Chem. Chem. Phys. 19, 1770", "10.1039/C6CP06792A",
                   "Table 2 (open access)"),
+    "anthony2005": ("Anthony, Anderson, Maginn, Brennecke 2005, J. Phys. Chem. B 109, 6366", "10.1021/jp046404l", "Table 1"),
+    "cadena2004": ("Cadena et al. 2004, J. Am. Chem. Soc. 126, 5300", "10.1021/ja039615x", "Table 1"),
+    "finotello2008": ("Finotello, Bara, Camper, Noble 2008, Ind. Eng. Chem. Res. 47, 3453", "10.1021/ie0704142", "Table 6"),
     "indarto2012": ("Indarto & Palgunadi 2012, Ionics 18, 143", "10.1007/s11581-011-0606-7",
                     "Table 1, Table 2 and text p. 146"),
 }
 COLS = ["cation", "anion", "ion", "category", "quantity", "value", "uncertainty", "units", "method",
         "conditions", "experiment_same_conditions", "source", "doi", "location"]
-
 
 def rows():
     k, (s, d, loc) = "karu2018", SRC["karu2018"]
@@ -121,10 +123,15 @@ def rows():
                    value=f"{float(r['E_binding_kcalmol']) * 4.184:.1f}", units="kJ/mol", method=r["method"],
                    conditions="gas phase, one minimum", source=s, doi=d, location=r["location"])
 
+    for r in csv.DictReader(open(RAW / "exp_dHsol_co2.csv")):
+        s, d, _ = SRC[r["source_key"]]
+        yield dict(cation=r["cation"], anion=r["anion"], category="experiment", quantity="CO2 enthalpy of solution",
+                   value=r["dH_kJ_mol"], uncertainty=r["uncertainty_kJ_mol"], units="kJ/mol",
+                   method="van 't Hoff slope of the Henry constant (gravimetric or pressure-drop absorption)",
+                   conditions=f"{r['T_range_C']} C, low pressure", source=s, doi=d, location=r["location"])
 
 IONS = list(csv.DictReader(open(DATA / "ions" / "ions_with_smiles.csv")))
 CATIONS = {r["ion_abbreviation"] for r in IONS if r["ion_type"] == "cation"}
-
 
 def main():
     out = [{c: r.get(c, "") for c in COLS} for r in rows()]
@@ -172,7 +179,6 @@ def main():
         print(f"  {cat}: {n} pairs")
     single = {r["ion"] for r in out if r["ion"]}
     print(f"single ions with orbital/IE references: {len(single & used)}/{len(used)} training ions")
-
 
 if __name__ == "__main__":
     main()
