@@ -2,10 +2,13 @@
 
 Reads calculations/md_forcefield/<system>/results/ (written by submit.sh on Mahameru and copied back):
   prod_Density.xvg      density during the 20 ns NPT production (kg/m3), first 2 ns dropped
-  visc_<a>.xvg          1/Viscosity (1/(Pa s)) and temperature of the 10 ns periodic-perturbation run with
+  visc_<a>.xvg          1/Viscosity (1/(Pa s)) and temperature of the 30 ns periodic-perturbation run with
                         acceleration amplitude a (nm/ps^2), first 1 ns dropped
-Viscosity per amplitude = 1 / mean(1/Viscosity); the zero-amplitude viscosity is the intercept of a straight line
-through the amplitudes, weighted by their block errors (the extrapolation of Doherty et al. 2017). Errors are
+Viscosity per amplitude = 1 / mean(1/Viscosity). The liquid's viscosity is the weighted mean over the Newtonian
+plateau: amplitudes are taken from the smallest up while each agrees with the mean of those before it within twice
+the combined standard error; the first one that does not (shear thinning) and every larger one are left out.
+(A straight line through all amplitudes, the extrapolation of Doherty et al. 2017, is pulled down by shear-thinned
+points: for OPLS [BMIM][BF4] 0.03 nm/ps^2 already gives 73 cP against 100-105 cP at 0.01 and 0.02.) Errors are
 standard errors over 5 blocks.
 
 Reference: data/literature_reference/raw/doherty2017_md.csv (simulated with OPLS-2009IL, full and 0.8-scaled
@@ -82,13 +85,20 @@ def main():
             for _, x in v.iterrows():
                 row[f"eta_a{x.a:g}"] = x.eta_cP
             row["T_visc_max"] = v["T"].max()
-            if len(v) >= 2:
-                w = 1 / v.se ** 2
-                c = np.polyfit(v.a, v.eta_cP, 1, w=np.sqrt(w), cov="unscaled" if len(v) == 2 else True)
-                row.update(eta0=c[0][1], eta0_se=np.sqrt(c[1][1, 1]), slope=c[0][0])
+            v = v.sort_values("a").reset_index(drop=True)
+            n = 1
+            while n < len(v):
+                w = 1 / v.se[:n] ** 2
+                m, m_se = np.sum(w * v.eta_cP[:n]) / w.sum(), 1 / np.sqrt(w.sum())
+                if abs(v.eta_cP[n] - m) > 2 * np.hypot(v.se[n], m_se):
+                    break
+                n += 1
+            w = 1 / v.se[:n] ** 2
+            row.update(eta=np.sum(w * v.eta_cP[:n]) / w.sum(), eta_se=1 / np.sqrt(w.sum()),
+                       a_plateau_max=v.a[n - 1], a_thinning=v.a[n] if n < len(v) else np.nan)
             row.update(eta_exp=r.experiment.get("viscosity"), eta_doherty08=r["sim_0.8xOPLS-2009IL"].get("viscosity"))
-            if "eta0" in row:
-                row["eta_dev_exp_pct"] = 100 * (row["eta0"] / row["eta_exp"] - 1)
+            row["eta_dev_exp_pct"] = 100 * (row["eta"] / row["eta_exp"] - 1)
+            row["eta_dev_doherty_pct"] = 100 * (row["eta"] / row["eta_doherty08"] - 1)
         out.append(row)
     t = pd.DataFrame(out)
     t.to_csv(os.path.join(MD, "results.tsv"), sep="\t", index=False, float_format="%.4g")
