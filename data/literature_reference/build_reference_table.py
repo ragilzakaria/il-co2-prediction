@@ -2,7 +2,7 @@
 
 Inputs (raw/, one file per source, extracted from the papers listed in README.md):
   karu2018_pairs.csv, il2013_identified.csv, xtbdb_pairs.csv, xtbdb_ions.csv,
-  hunt2025_ion_IE.csv, palomar2011_cosmors.csv, doherty2017_md.csv, kerle2017_md_henry.csv,
+  hunt2025_ion_IE.csv, palomar2011_cosmors.csv, doherty2017_md.csv, goloviznina2019_md.csv, kerle2017_md_henry.csv,
   indarto2012_anion_co2.csv, exp_dHsol_co2.csv, exp_henry_co2.csv
 
 Outputs:
@@ -33,6 +33,8 @@ SRC = {
                     "SI Tables S3-S4"),
     "doherty2017": ("Doherty et al. 2017, J. Chem. Theory Comput. 13, 6131", "10.1021/acs.jctc.7b00520",
                     "Tables 2 and 6 (open access)"),
+    "goloviznina2019": ("Goloviznina, Canongia Lopes, Costa Gomes, Padua 2019, J. Chem. Theory Comput. 15, 5858",
+                        "10.1021/acs.jctc.9b00689", "Table 3 (CL&P fixed charges and charges x0.8; Green-Kubo viscosity)"),
     "kerle2017": ("Kerlé et al. 2017, Phys. Chem. Chem. Phys. 19, 1770", "10.1039/C6CP06792A",
                   "Table 2 (open access)"),
     "anthony2005": ("Anthony, Anderson, Maginn, Brennecke 2005, J. Phys. Chem. B 109, 6366", "10.1021/jp046404l", "Table 1"),
@@ -109,6 +111,15 @@ def rows():
             yield dict(cation=r["cation"], anion=r["anion"], category="MD bulk liquid", quantity=r["property"],
                        value=r[col], units=r["units"], method=f"MD, {ff}", conditions="298 K",
                        experiment_same_conditions=r["experiment"], source=s, doi=d, location=r["location"])
+
+    s, d, loc = SRC["goloviznina2019"]
+    for r in csv.DictReader(open(RAW / "goloviznina2019_md.csv")):
+        for col, ff in (("FixQ", "CL&P (full charges)"), ("ScaleQ", "CL&P, charges x0.8")):
+            if r[f"sim_{col}"]:
+                yield dict(cation=r["cation"], anion=r["anion"], category="MD bulk liquid", quantity=r["property"],
+                           value=r[f"sim_{col}"], uncertainty=r[f"unc_{col}"], units=r["units"], method=f"MD, {ff}",
+                           conditions=f"{r['T_K']} K", experiment_same_conditions=r["experiment"], source=s, doi=d,
+                           location=loc)
 
     s, d, loc = SRC["kerle2017"]
     for r in csv.DictReader(open(RAW / "kerle2017_md_henry.csv")):

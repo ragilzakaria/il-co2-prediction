@@ -32,6 +32,18 @@ OPLS [BMIM][BF4]: **102 +- 7 cP** from 0.01 and 0.02 (0.03 flagged as thinning),
 109.8 (-7 %): the protocol reproduces Doherty's viscosity as well as their density. The 0.03 runs of the other
 liquids stay as the check that their plateau reaches 0.02.
 
+CL&P (charges x0.8), first liquid (12 Dec): [BMIM][BF4] 1.138 g/cm3 (exp 1.209, -5.9 %) and **46 +- 2 cP** from
+0.01 and 0.02 (53 and 45 cP; 0.03 gives 34 cP and is flagged as thinning), exp 109.8 (-58 %). Checked: the topology
+has the CL&P charges times 0.8 (B +0.768, F -0.392, ring N +0.120), geometric mixing, fudge 0.5/0.5, as in il.ff.
+Published comparison (Goloviznina et al. 2019, CL&Pol paper, Table 3; Green-Kubo, in
+`data/literature_reference/`): CL&P with full charges gives viscosities 5-20 times too high (e.g. [BMIM][BF4] 347
+against 18.7 cP at 343 K); with charges x0.8 the imidazolium liquids come out at 0.55-2.6 times experiment
+([EMIM][BF4] 20 +- 2 against 17.4 cP at 323 K, [EMIM][DCA] 7.6 against 13.9, [BMIM][Tf2N] 54 +- 28 against
+20.6) and densities 2.4-7.0 % low. So our density is typical of scaled CL&P, and our viscosity (0.42 times
+experiment at 298 K) is at the low end of that spread, lower than their closest analogue [EMIM][BF4]; no published
+x0.8 CL&P value for [BMIM][BF4] at 298 K was found. Reading: scaled CL&P gets the liquid's structure roughly right
+but not its dynamics, which is what the CL&Pol authors report too.
+
 Files:
 - `systems.tsv`: the systems; `forcefields.txt`: the force-field checkouts (commits) on Mahameru
 - `build.py`: boxes and topologies (fftool + Packmol for CL&P, charges scaled by 0.8; Acevedo's ITP files for OPLS)
