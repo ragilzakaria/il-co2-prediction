@@ -103,6 +103,16 @@ better than our model, Wilcoxon test over anions).
   `phase5` (42 columns); `wb97xd3_sigma` stays in `feature_sets.json` for comparison. MACE-OFF23 medium
   embeddings recomputed from the new geometries (60 of 62 ions; no boron). `inputs/` is still not
   committed (regenerate it with the script).
+- **MACE-OFF23 medium, full run** (14 Dec, laptop, from the 4 Dec embeddings; `results/log_gbemb_mace-off-medium.txt`):
+  pooled MAE over 5 seeds, mean (per anion): `--pool mean` 0.0564 (0.0589), `--pool mean --counts` 0.0585 (0.0569),
+  `--pool mean --pca 16` 0.0527 (0.0522), `--pool sum` 0.0494 (0.0477); our Phase 5 model 0.0368 (0.0462). [BF4] and
+  [TCB] have no embedding (no boron in MACE-OFF23); without them `--pool sum` is 0.0403 per anion against our 0.0458.
+- **MACE-OMOL** (14 Dec): embeddings computed on the Mahameru login node (conda env `~/mace_env`, Python 3.11, torch
+  2.15 CPU, mace-torch 0.3.17; the cluster's Python 3.10 module lacks ctypes), 62 of 62 ions in 1 min
+  (`results/log_embed_mace-omol.txt`). Checked: the energies and descriptors change with the charge passed in, and
+  each anion is lowest at -1. 3,072 descriptors per ion, so boosting used `--pca 16` (at most 22 training anions per
+  fold, so `--pca` above 22 fails): `--pool mean --pca 16` 0.0405 (0.0487), `--pool sum --pca 16` 0.0492 (0.0540);
+  MACE-OFF23 `--pool sum --pca 16` 0.0546 (0.0531).
 
 ## Fairness notes
 

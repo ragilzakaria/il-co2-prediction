@@ -44,6 +44,13 @@ experiment at 298 K) is at the low end of that spread, lower than their closest 
 x0.8 CL&P value for [BMIM][BF4] at 298 K was found. Reading: scaled CL&P gets the liquid's structure roughly right
 but not its dynamics, which is what the CL&Pol authors report too.
 
+Second liquid (14 Dec): [BMIM][PF6] 1.305 g/cm3 (exp 1.363, -4.3 %; Doherty OPLS x0.8 1.315) and **138 +- 5 cP**
+from 0.01 and 0.02 (169 +- 22 and 136 +- 5 cP; 0.03 gives 89 cP and is flagged as thinning), exp 282.0 (-51 %;
+Doherty OPLS x0.8 264.4). The 0.01 and 0.02 values pass the plateau test only because 0.01 is noisy; a liquid this
+viscous may already thin at 0.02, so 169 +- 22 cP (0.01 alone, -40 %) is the upper estimate. Either way scaled CL&P
+gives about half the experimental viscosity for both [BMIM] liquids, with densities 4-6 % low, while OPLS x0.8 with
+the same protocol is within 7 % for [BMIM][BF4].
+
 Files:
 - `systems.tsv`: the systems; `forcefields.txt`: the force-field checkouts (commits) on Mahameru
 - `build.py`: boxes and topologies (fftool + Packmol for CL&P, charges scaled by 0.8; Acevedo's ITP files for OPLS)
