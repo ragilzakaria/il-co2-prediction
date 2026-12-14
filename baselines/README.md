@@ -116,6 +116,10 @@ better than our model, Wilcoxon test over anions).
 
 ## Fairness notes
 
+- **Combined with our features** (14 Dec): `run_embedding_gb.py --set phase5` puts the embeddings next to our
+  Phase 5 set; `--emb none --set phase5` runs our set alone and reproduces the reference seed by seed (`gb_phase5`).
+  Phase 5 + MACE-OMOL mean, 16 components: 0.0384 pooled, 0.0461 per anion (p 0.94); sum: 0.0403 / 0.0496. No gain.
+  A 50/50 average of the two separate models' predictions: 0.0360 pooled, 0.0445 per anion, 13 of 23 better, p 0.23.
 - No hyperparameter is tuned on the held-out anions. Chemprop uses its defaults (3 message-passing
   steps, 300 hidden, one 300-unit output layer) with early stopping on held-out training ILs; TabPFN and
   gradient boosting use their defaults.
