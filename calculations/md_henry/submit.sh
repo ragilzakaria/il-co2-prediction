@@ -1,6 +1,7 @@
 #!/bin/bash
 # Roadmap step 4.2: CO2 Henry constants at 298.15 K from the free energy of decoupling one CO2 (EPM2, rigid) from
-# 200 ion pairs of each liquid in systems.tsv (CL&P, charges scaled to 0.8, as in step 4.1).
+# 200 ion pairs of each liquid in systems.tsv (CL&P, charges scaled to 0.8, as in step 4.1; bmim_tf2n_q1 has full
+# charges, the closest open stand-in for the full-charge force field of the Kerle et al. 2017 reference).
 #   build (../md_forcefield/build.py) -> em -> nvt_hot -> npt_hot -> npt_cool -> npt_eq (5 ns; mdp from step 4.1)
 #   -> insert one CO2 (gmx insert-molecules) -> em_co2 -> npt_co2 (0.5 ns, CO2 fully on)
 #   -> 21 lambda windows of 6 ns NPT (mdp/fep.mdp), run side by side with mdrun -multidir, 3 ranks each

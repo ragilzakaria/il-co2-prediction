@@ -6,7 +6,17 @@ the experimental Henry constants at 25 °C of Anthony et al. 2005 and Cadena et 
 (`data/literature_reference/raw/exp_henry_co2.csv`: 59.0, 53.4 and 33.0 bar) and, for [BMIM][Tf2N], the MD value of
 Kerlé et al. 2017 (28 ± 3 bar at 300 K; their own force field and Widom insertion).
 
-**Not started yet**: the job runs after step 4.1 has the Mahameru slot back (about 16–18 Dec). Inputs checked on the
+**Fourth system, `bmim_tf2n_q1`** (added 15 Dec): [BMIM][Tf2N] with the same CL&P but full charges (±1 e). Kerlé et al.
+used the KPL force field (Köddermann, Paschek & Ludwig 2007): CL&P with full charges and refined Lennard-Jones
+parameters, which are not openly available, so full-charge CL&P is the closest open stand-in. This system runs first. It
+shows how much the 0.8 charge scaling moves the Henry constant, and gives a loose check against Kerlé's number: their
+Table 3 gives μ_ex = −2.79 kJ/mol at 298 K, which with our formula and the experimental density is 27.5 bar at 298 K.
+An exact reproduction would need the KPL parameters (ChemPhysChem 8, 2464).
+
+**Not started yet**: the job runs after step 4.1 has the Mahameru slot back (about 16 Dec). Submit order:
+`sbatch --dependency=afterany:<last md41 job> submit.sh bmim_tf2n_q1 bmim_tf2n bmim_bf4 bmim_pf6`, then resubmit with
+the same names after each time-out (finished systems are skipped). The full-charge box was built and checked on 15 Dec
+(charges ±1.000; grompp of the minimisation and of λ states 0 and 20 with one inserted CO₂; a zero-step λ run). Inputs checked on the
 login node on 9 Dec (grompp of every stage, and a zero-step run of a λ window: the virtual-site CO₂, the
 Lorentz–Berthelot cross terms and free-energy perturbation with LJ-PME all work; the LJ-PME mesh energy changes
 between the coupled and decoupled states, so the long-range dispersion is perturbed too).
@@ -31,7 +41,7 @@ between the coupled and decoupled states, so the long-range dispersion is pertur
   ρ_ip from the mean box volume. `scripts/analyze_md_henry.py` writes `results.tsv`.
 
 Cost (estimate): about 2 h of equilibration per liquid, then 21 windows × 6 ns; at about 10 ns/day per window
-(6,000–8,000 atoms on 3 ranks) 15–20 h, so one 23 h job per liquid, 2–3 days for the three.
+(6,000–8,000 atoms on 3 ranks) 15–20 h, so one 23 h job per liquid, about 4 days for the four.
 
 ## Files
 

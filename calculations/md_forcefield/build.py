@@ -1,10 +1,12 @@
 """Roadmap step 4.1: build the starting boxes and GROMACS topologies of the benchmark liquids (systems.tsv).
 
-Two force fields, both with charges scaled to +-0.8 e:
+Force fields (charges scaled to +-0.8 e unless stated):
   opls08  0.8*OPLS-2009IL of Doherty et al. 2017 (github.com/orlandoacevedo/IL, folder 0.8*2009IL): the force field
           behind the published simulated densities and viscosities, so this system checks our MD protocol
   clp08   CL&P (github.com/paduagroup/clandp, il.ff) built with fftool (github.com/paduagroup/fftool), charges
           multiplied by 0.8 here; the force field for the dataset liquids (steps 4.3-4.4)
+  clp10   the same CL&P with full charges (+-1 e), for step 4.2: Kerle et al. 2017, the CO2 Henry-constant reference,
+          used a full-charge CL&P refinement (Koddermann et al. 2007), so this shows the effect of the 0.8 scaling
 
 Each system gets <name>/conf.pdb (Packmol, 500 ion pairs at 80 % of the experimental density), <name>/topol.top
 (with its .itp files next to it) and <name>/box_nm.txt. Runs on Mahameru, needs Python with numpy (fftool) and Packmol:
@@ -69,7 +71,7 @@ def scale_top(src, dst, factor):
     return qsum
 
 
-def build_clp(row, d, L):
+def build_clp(row, d, L, scale=SCALE):
     n, cat, an = int(row["n_pairs"]), row["cation"], row["anion"]
     for f in (f"{cat}.zmat", f"{an}.zmat", "il.ff"):
         shutil.copy(os.path.join(FFDIR, "clandp", f), d)
@@ -79,7 +81,7 @@ def build_clp(row, d, L):
     with open(os.path.join(d, "pack.inp")) as fi, open(os.path.join(d, "packmol.log"), "w") as fo:
         run(["packmol"], cwd=d, stdin=fi, stdout=fo)
     run(fftool + ["--gmx"], cwd=d)
-    q = scale_top(os.path.join(d, "field.top"), os.path.join(d, "topol.top"), SCALE)
+    q = scale_top(os.path.join(d, "field.top"), os.path.join(d, "topol.top"), scale)
     os.rename(os.path.join(d, "config.pdb"), os.path.join(d, "conf.pdb"))
     os.remove(os.path.join(d, "run.mdp"))  # fftool's example run file; ours are in mdp/
     print(f"  charges after scaling: {q}")
@@ -122,7 +124,8 @@ def main():
         os.makedirs(d, exist_ok=True)
         L = box_angstrom(int(row["n_pairs"]), float(row["M_gmol"]), float(row["rho_exp_gcm3"]))
         print(f"{row['name']}: {row['ff']}, box {L:.2f} A", flush=True)
-        {"clp08": build_clp, "opls08": build_opls}[row["ff"]](row, d, L)
+        builders = {"clp08": build_clp, "clp10": lambda *a: build_clp(*a, scale=1.0), "opls08": build_opls}
+        builders[row["ff"]](row, d, L)
         open(os.path.join(d, "box_nm.txt"), "w").write(f"{L / 10:.4f}\n")
 
 
