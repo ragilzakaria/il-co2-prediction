@@ -29,7 +29,7 @@ import time
 
 import numpy as np
 
-from common import folds, load, parser, save
+from common import folds, load, parser, save, done
 
 
 def context(df, tr, n, seed):
@@ -75,6 +75,9 @@ def main():
     print(f"{name}: {len(cols)} features, context up to {a.max_context or 'all'} rows, device {device}", flush=True)
 
     for seed in a.seeds:
+        if done(name, seed) and not (a.redo or a.smoke):
+            print(f"{name} seed {seed}: already done, skipped", flush=True)
+            continue
         t0, oof, info = time.time(), np.full(len(df), np.nan), {"columns": cols, "folds": {}}
         for anion, tr, te in folds(df, a.only):
             ctx = context(df, tr, a.max_context, seed)

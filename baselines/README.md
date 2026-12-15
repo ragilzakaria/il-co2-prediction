@@ -46,6 +46,10 @@ Face (newer versions may ask you to accept the licence and log in), MACE models 
 - `slurm_gpu.sh` runs a list of commands one after another in one GPU job (the queue allows one running GPU
   job per account), one log per command in `results/log_<job>_<n>.txt`.
 - Smoke tests passed on a V100 (job 34965): Chemprop 47 s, CheMeleon 82 s, TabPFN 10 s for 2 anions.
+- The account may use **one GPU at a time in total** (GrpTRES gres/gpu=1), shared with the mentor's own jobs, so a
+  running job of ours blocks theirs. `yield_to_mentor.sh`, started next to our job on the login node, cancels our jobs
+  (name `il5.2`) within 30 s when another job of the account needs the GPU. The run scripts skip seeds whose results
+  file exists (`--redo` to force), so a cancelled job is resubmitted unchanged and continues where it stopped.
 
 ## Run
 

@@ -49,7 +49,13 @@ def parser(description):
     p.add_argument("--seeds", type=int, nargs="+", default=list(SEEDS))
     p.add_argument("--only", nargs="+", help="run only these anions (e.g. --only '[BF4]')")
     p.add_argument("--smoke", action="store_true", help="2 anions, tiny settings: check that it runs")
+    p.add_argument("--redo", action="store_true", help="rerun seeds whose results file already exists")
     return p
+
+
+def done(name, seed):
+    """True if results/<name>__seed<seed>.csv exists (runs may be cut off; finished seeds are not redone)."""
+    return os.path.exists(os.path.join(RESULTS, f"{name}__seed{seed}.csv"))
 
 
 def save(name, seed, df, oof, extra=None, t0=None):

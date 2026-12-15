@@ -32,7 +32,7 @@ import warnings
 
 import numpy as np
 
-from common import HERE, folds, load, parser, save, val_split
+from common import HERE, folds, load, parser, save, val_split, done
 
 CHEMELEON_URL = "https://zenodo.org/records/15460715/files/chemeleon_mp.pt"
 
@@ -100,6 +100,9 @@ def main():
                                            data.MoleculeDataset(an, featurizer)])
 
     for seed in a.seeds:
+        if done(name, seed) and not (a.redo or a.smoke):
+            print(f"{name} seed {seed}: already done, skipped", flush=True)
+            continue
         t0, oof, info = time.time(), np.full(len(df), np.nan), {"columns": cols, "folds": {}}
         for anion, tr, te in folds(df, a.only):
             pl.seed_everything(seed, workers=True)
