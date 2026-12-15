@@ -34,6 +34,13 @@ GMX="gmx_mpi -quiet"
 cd "$HERE" || exit 1
 SYSTEMS="$*"; [ -n "$SYSTEMS" ] || SYSTEMS=$(awk 'NR > 1 {print $1}' systems.tsv)
 MDP41="$HERE/../md_forcefield/mdp"
+# step 4.4 checks (Widom insertion convergence, 2 fs time step; ../md_forcefield/checks44.sh), once, before the
+# step 4.2 systems; they take about 1.5 h and write ../md_forcefield/checks44.done when complete
+if [ -f "$HERE/../md_forcefield/checks44.sh" ] && [ ! -f "$HERE/../md_forcefield/checks44.done" ]; then
+    echo "== step 4.4 checks $(date '+%d %b %H:%M')"
+    bash "$HERE/../md_forcefield/checks44.sh"
+    cd "$HERE" || exit 1
+fi
 
 hours_left() { awk -v s=$(( LIMIT_S - ($(date +%s) - START_S) - 900 )) 'BEGIN {h = s / 3600; print (h > 0 ? h : 0)}'; }
 

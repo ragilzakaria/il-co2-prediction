@@ -51,6 +51,59 @@ viscous may already thin at 0.02, so 169 +- 22 cP (0.01 alone, -40 %) is the upp
 gives about half the experimental viscosity for both [BMIM] liquids, with densities 4-6 % low, while OPLS x0.8 with
 the same protocol is within 7 % for [BMIM][BF4].
 
+## Step 4.4 short protocol (15 Dec)
+
+How long must each of the 110 liquids be simulated for the step 4.4 features? Measured on the finished step 4.1
+production runs ([BMIM][BF4] CL&P and OPLS, [BMIM][PF6], [BMIM][Tf2N]; 500 ion pairs, 20 ns, frames every 20 ps)
+in 1 ns blocks: `convergence.sh` (light `gmx energy`, `gmx rdf`, `gmx freevolume` on the Mahameru login node),
+`scripts/check_md_convergence.py` (tables `convergence_windows.csv`, `convergence_equilibration.csv`,
+`convergence_tpi.csv`; the block files in `<system>/conv/` stay out of git). "Noise" is the spread of a feature over
+the non-overlapping w-ns windows of one run; "signal" is its spread across the three CL&P liquids, which share a
+cation, so the spread across the 110 dataset liquids will be larger and the ratios below are conservative.
+
+| Feature | noise / signal, 1 ns | 5 ns | 10 ns | 20 ns values (BF4 / PF6 / Tf2N, CL&P) |
+|---|---|---|---|---|
+| Density | 0.006 | 0.003 | 0.004 | 1.138 / 1.305 / 1.411 g/cm³ |
+| Cation-anion first-shell coordination number | 0.030 | 0.012 | 0.011 | 5.85 / 7.01 / 6.38 |
+| Cation-cation coordination number | 0.037 | 0.016 | 0.013 | 12.9 / 12.7 / 14.3 |
+| Anion-anion coordination number | 0.016 | 0.010 | 0.009 | 15.6 / 16.2 / 11.3 |
+| Fractional free volume (Bondi, probe radius 0) | 0.26 | 0.16 | 0.13 | 0.221 / 0.214 / 0.215 |
+| RDF peak heights and positions | 0.2-0.95 | 0.1-0.9 | 0.06-0.9 | nearly the same in all three |
+
+- **Coordination numbers and density are converged after 1-2 ns.** The free volume needs about 5 ns here, but only
+  because the three test liquids differ so little (0.214-0.221); across the dataset its spread is larger.
+- **RDF peak heights and positions are not usable features:** the cation-cation peak hardly differs between the
+  liquids (noise/signal 0.5-0.9 even at 10 ns) and peak positions sit on the 0.005 nm grid.
+- **Equilibration is fast.** After the 500 K anneal and cooling, the density in 0.5 ns chunks of the 5 ns NPT run is
+  within 0.3 % of the production mean from the first chunk for all four liquids (slowest: [BMIM][PF6], 1.300 →
+  1.304 g/cm³ over 5 ns, 2 % of the density signal).
+- **Widom insertion of CO₂** (`tpi.mdp`, `tpi_test.sh`): GROMACS test-particle insertion works on our files with a
+  plain LJ cut-off and analytic tail (it supports neither LJ-PME nor OpenMP), about 45 µs per insertion on one core.
+  A first test on [BMIM][BF4] CL&P (21 frames × 100,000 insertions) gives μ_ex = -4.6 ± 1.8 kJ/mol, H = 20 bar
+  (9-41; experiment 59.0 ± 2.6 bar, Anthony et al. 2005), but it is **not converged**: one frame carries half the
+  weight and the running mean was still rising. It needs about 100× more sampling (200 frames × 10⁶ insertions,
+  about 3 h on one core, a few minutes on a 64-core node). The Mahameru login node stops such runs (the
+  [BMIM][Tf2N] test was killed after 16 s, as was a CO₂-sized free-volume probe), so this goes into a compute job.
+
+**Proposed protocol per liquid** (charges × 0.8 or full, as decided by step 4.2):
+1. Box of about 15,000 atoms (227-682 ion pairs across the 110 liquids, at least 150), plus 10 CO₂ (x ≈ 0.02, for
+   CO₂-anion and CO₂-cation coordination numbers); Packmol, fftool, CL&P.
+2. Minimisation; NVT 500 K 0.2 ns; NPT 500 K 1 ns; cooling 1 ns; NPT 298 K 1 ns.
+3. Production NPT 5 ns, frames every 20 ps.
+4. Features: density, free volume, the three ion coordination numbers, CO₂-anion and CO₂-cation coordination
+   numbers, and from Widom insertion on 200 frames the CO₂ excess chemical potential, Henry constant and its van der
+   Waals and electrostatic parts.
+
+**Cost:** 8.2 ns per liquid. At 1 fs a 15,000-atom box runs at about 65-70 ns/day on one 64-core node (step 4.1),
+so about 3 h per liquid, **about 13 days of node time for all 110** (one job at a time, 7-8 liquids per 23 h job),
+plus a few minutes of Widom insertion each. A 2 fs time step with the same h-bond constraints would roughly halve
+this (about 7 days), if it reproduces the 1 fs density, free volume and coordination numbers.
+
+**Still to test before step 4.4 starts:** `checks44.sh`, called once at the start of the step 4.2 job (`../md_henry/submit.sh`, about 1.5 h; writes `checks44.done`), results read by `scripts/check_md_convergence.py` (`convergence_tpi.csv`, `convergence_2fs.csv`):
+- Widom convergence: 200 frames × 10⁶ insertions on the four step 4.1 runs; compare with the step 4.2 free-energy
+  result for the same force field, which tells whether the cheap insertion method can stand in for it.
+- 2 fs against 1 fs: 5 ns of [BMIM][BF4] CL&P at 2 fs, compared with the 1 fs run.
+
 ## Force-field coverage of the dataset (15 Dec, for steps 4.3-4.4)
 
 `scripts/check_clp_coverage.py` (table `clp_coverage.csv`) types each of our 62 ions with CL&P base types from its
