@@ -51,6 +51,29 @@ viscous may already thin at 0.02, so 169 +- 22 cP (0.01 alone, -40 %) is the upp
 gives about half the experimental viscosity for both [BMIM] liquids, with densities 4-6 % low, while OPLS x0.8 with
 the same protocol is within 7 % for [BMIM][BF4].
 
+## Force-field coverage of the dataset (15 Dec, for steps 4.3-4.4)
+
+`scripts/check_clp_coverage.py` (table `clp_coverage.csv`) types each of our 62 ions with CL&P base types from its
+SMILES and looks up every bond, angle and proper torsion in il.ff (commit in `forcefields.txt`). Checked: the typing
+matches CL&P's own files atom for atom for the 26 ions that have one, and fftool reports the same missing torsion
+for CL&P's own [HOC2MIM] file (OH-CT-CT-NA) that the script finds.
+
+| Group | ILs | Rows | What is needed |
+|---|---|---|---|
+| ready now (all terms in il.ff, published charges) | 81 of 110 | 10,953 (91.1 %) | nothing |
+| fill missing terms / rebalance charges | 19 | 631 (5.2 %) | a few torsions or angles from OPLS-AA analogues, fragment charges summed to an integer |
+| new parameters | 10 | 442 (3.7 %) | atom types CL&P does not have |
+
+- Missing terms: OH-CT-CT-NA ([HOC2MIM], [HOEPY]; in CL&P's own [HOC2MIM] file too), CT-CT-CT-OH ([HOC3MIM]),
+  CT-CA-CA-NA (3-methylpyridinium: [HMPY], [PMPY], [C4MPY]), OC-CT-CT-OY ([MDEGSO4]), CF-CF-CF-FB ([NfO]),
+  CF-CF-CO and three torsions ([C3F7CO2]), NT-CT-OY and two torsions ([COCMPYR], an N-CH2-O ether). Charges built
+  from fragments for [MDEGSO4], [NfO], [C3F7CO2], [HOC3MIM], the 3-methylpyridiniums, [HOEPY], [COCMPYR], [PMPip]
+  (piperidinium) and [thma]; [N1,1,1,2-OH] (cholinium) has charges in CL&P's des.ff.
+- New parameters: dialkyl phosphates [DMPO4], [DEPO4] (4 ILs), tetracyanoborate [TCB] (2), [methide], [HSO4],
+  triethylsulfonium [S222], allyl ([aMIM], an alkene carbon).
+- The anions the model predicts worst are mostly in the last two groups ([NfO], [MDEGSO4], [TCB], [methide], [HSO4];
+  [MeSO3], [SCN], [NO3] and [TFA] are covered), so step 4.3 cannot avoid parameter work.
+
 Files:
 - `systems.tsv`: the systems; `forcefields.txt`: the force-field checkouts (commits) on Mahameru
 - `build.py`: boxes and topologies (fftool + Packmol for CL&P, charges scaled by 0.8; Acevedo's ITP files for OPLS)
