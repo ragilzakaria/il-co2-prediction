@@ -32,6 +32,21 @@ python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_
 Model weights are downloaded on first use: CheMeleon from Zenodo (into this folder), TabPFN from Hugging
 Face (newer versions may ask you to accept the licence and log in), MACE models by mace-torch.
 
+**What we actually run on (15 Dec 2026):** the BRIN GPU cluster (login node `mahoni01`, SLURM), V100 queue
+`a1-long` (one 32 GB V100, 10 CPUs, 60 GB, up to 3 days per job; the A100 queues are usually full).
+- Environment: Miniforge (26.9.4-2, checksum checked) in `~/ragil_il/miniforge3`, env `~/ragil_il/env` with
+  Python 3.11, `torch==2.5.1` from the **cu118** index (the V100 node's driver is CUDA 11.4, too old for cu121
+  wheels), then `requirements.txt` (Chemprop 2.2.4, TabPFN 10.4.0, RDKit 2026.9.3, Lightning 2.6.6).
+  Swapping cu121 for cu118 wheels afterwards needs `--force-reinstall` of the `nvidia-*-cu11` wheels: the cu11
+  and cu12 wheels share `nvidia/*/lib`, so uninstalling the cu12 ones deletes cu11 files.
+- The compute nodes have no internet: the TabPFN v2 model (`tabpfn-v2-regressor.ckpt`, sha256 2ab5a07d...0736,
+  as on huggingface.co/Prior-Labs/TabPFN-v2-reg, no login needed) is downloaded on the login node into
+  `~/ragil_il/tabpfn_models`, and `slurm_gpu.sh` points TabPFN there (`TABPFN_MODEL_CACHE_DIR`, offline).
+  CheMeleon's `chemeleon_mp.pt` is copied with this folder.
+- `slurm_gpu.sh` runs a list of commands one after another in one GPU job (the queue allows one running GPU
+  job per account), one log per command in `results/log_<job>_<n>.txt`.
+- Smoke tests passed on a V100 (job 34965): Chemprop 47 s, CheMeleon 82 s, TabPFN 10 s for 2 anions.
+
 ## Run
 
 First the smoke tests (2 anions, tiny settings, a minute or two each), which check the install:
