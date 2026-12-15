@@ -71,8 +71,24 @@ for CL&P's own [HOC2MIM] file (OH-CT-CT-NA) that the script finds.
   (piperidinium) and [thma]; [N1,1,1,2-OH] (cholinium) has charges in CL&P's des.ff.
 - New parameters: dialkyl phosphates [DMPO4], [DEPO4] (4 ILs), tetracyanoborate [TCB] (2), [methide], [HSO4],
   triethylsulfonium [S222], allyl ([aMIM], an alkene carbon).
-- The anions the model predicts worst are mostly in the last two groups ([NfO], [MDEGSO4], [TCB], [methide], [HSO4];
-  [MeSO3], [SCN], [NO3] and [TFA] are covered), so step 4.3 cannot avoid parameter work.
+- Of the 7 anions the model predicts worst (leave-one-anion-out MAE above 0.06, `paper/data/baselines_by_anion.csv`),
+  4 are ready now ([MeSO3] 0.079, [SCN] 0.079, [NO3] 0.068, [TFA] 0.060), 2 need only a few added terms ([NfO] 0.115,
+  [MDEGSO4] 0.098) and 1 needs new parameters ([TCB] 0.073). [methide] (0.031) and [HSO4] (0.044) are predicted well.
+
+Published parameters for the 10 uncovered ILs (searched 15 Dec):
+- Dialkyl phosphates ([DMPO4], [DEPO4]; 4 ILs, 181 rows): OPLS-AA has all-atom dimethyl phosphate (opls_440-444, in
+  GROMACS's `oplsaa.ff`, CHELPG 6-31+G* charges). CL&P is built on OPLS-AA (same functional form, geometric mixing,
+  1-4 scaling 0.5), so these can be used directly; diethyl phosphate adds OPLS-AA ethyl groups.
+- Allyl ([aMIM]; 1 IL, 33 rows): OPLS-AA alkene types (opls_141-144) on CL&P's imidazolium.
+- Tetracyanoborate ([TCB]; 2 ILs, 130 rows): only united-atom or refitted models were found (Koller et al., Mol. Phys.
+  110 (2012), three UA force fields for [EMIM][TCB], density within 0.5 %; Koller et al., J. Phys. Chem. B 121 (2017)
+  4145, a model optimised to experiment and transferred to longer cations); neither is a CL&P-compatible all-atom set.
+  Build it the CL&P way: CL&P's nitrile types (as in [DCA] and [C(CN)3]), B-C bond and C-B-C angle from a DFT scan,
+  CHELPG charges. Babarao et al., J. Phys. Chem. B 115 (2011) (doi 10.1021/jp205399r) simulated CO2 in [EMIM][TCB];
+  its force field could not be read (no open full text).
+- [methide] (1 IL, 21 rows), [S222] (1 IL, 74 rows): no published all-atom set found (OPLS-AA has neutral sulfides,
+  not sulfonium); would need new charges and a few new terms, built from CL&P's [Tf2N] and OPLS-AA sulfide fragments.
+- [HSO4] (1 IL, 3 rows): no set found; not worth building for 3 points.
 
 Files:
 - `systems.tsv`: the systems; `forcefields.txt`: the force-field checkouts (commits) on Mahameru
