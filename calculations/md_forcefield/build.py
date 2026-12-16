@@ -8,7 +8,12 @@ Force fields (charges scaled to +-0.8 e unless stated):
   clp10   the same CL&P with full charges (+-1 e), for step 4.2: Kerle et al. 2017, the CO2 Henry-constant reference,
           used a full-charge CL&P refinement (Koddermann et al. 2007), so this shows the effect of the 0.8 scaling
 
-Each system gets <name>/conf.pdb (Packmol, 500 ion pairs at 80 % of the experimental density), <name>/topol.top
+Ion columns name a CL&P molecule file: "c4c1im" means c4c1im.zmat; a name with an extension (CCN3.xyz) is used as is.
+Files are taken from <MD_DIR>/ions/ if there (step 4.4 writes generated ones there), else from the CL&P checkout;
+the force-field file each one names (il.ff, or des.ff for cholinium) is copied next to it. The density column is
+rho_exp_gcm3 or, where no measured value is at hand, rho_est_gcm3 (step 4.4).
+
+Each system gets <name>/conf.pdb (Packmol, n_pairs ion pairs at 80 % of that density), <name>/topol.top
 (with its .itp files next to it) and <name>/box_nm.txt. Runs on Mahameru, needs Python with numpy (fftool) and Packmol:
     module load gcc/12.2.0 earth/miniconda3/25.9.1-3 nuclear/packmol/20.14.4
     python3 build.py [name ...]          (default: every system in systems.tsv; existing folders are skipped)
@@ -43,6 +48,21 @@ def run(cmd, **kw):
     subprocess.run(cmd, check=True, **kw)
 
 
+def packmol(d, output):
+    """Run Packmol on d/pack.inp. Exit status 173 means it stopped before every distance met the tolerance; it then
+    writes its best box to <output>_FORCED, which is kept (with a warning): the energy minimisation and the 500 K
+    stages remove the few close contacts."""
+    print("  $ packmol < pack.inp", flush=True)
+    with open(os.path.join(d, "pack.inp")) as fi, open(os.path.join(d, "packmol.log"), "w") as fo:
+        rc = subprocess.run(["packmol"], cwd=d, stdin=fi, stdout=fo).returncode
+    forced = os.path.join(d, output + "_FORCED")
+    if rc == 173 and os.path.exists(forced):
+        shutil.copy(forced, os.path.join(d, output))
+        print(f"  warning: Packmol did not reach the tolerance; its best box ({output}_FORCED) is used")
+    elif rc != 0:
+        raise RuntimeError(f"packmol failed (exit status {rc}), see {d}/packmol.log")
+
+
 def scale_top(src, dst, factor):
     """Multiply every charge in the [ atoms ] and [ atomtypes ] sections of an fftool .top by factor; check that each
     molecule ends up with an integer multiple of factor."""
@@ -71,15 +91,24 @@ def scale_top(src, dst, factor):
     return qsum
 
 
+def ion_file(name, d):
+    """Copy the CL&P molecule file of an ion (and the force-field file it names) into d; return its file name."""
+    f = name if os.path.splitext(name)[1] else f"{name}.zmat"
+    local = os.path.join(HERE, "ions", f)
+    shutil.copy(local if os.path.exists(local) else os.path.join(FFDIR, "clandp", f), d)
+    lines = [l.strip() for l in open(os.path.join(d, f)) if l.strip()]
+    ff = lines[1].split()[-1] if f.endswith(".xyz") else lines[-1]
+    shutil.copy(os.path.join(FFDIR, "clandp", ff), d)
+    return f
+
+
 def build_clp(row, d, L, scale=SCALE):
-    n, cat, an = int(row["n_pairs"]), row["cation"], row["anion"]
-    for f in (f"{cat}.zmat", f"{an}.zmat", "il.ff"):
-        shutil.copy(os.path.join(FFDIR, "clandp", f), d)
-    fftool = [sys.executable, os.path.join(FFDIR, "fftool", "fftool"), str(n), f"{cat}.zmat", str(n), f"{an}.zmat",
+    n = int(row["n_pairs"])
+    cat, an = ion_file(row["cation"], d), ion_file(row["anion"], d)
+    fftool = [sys.executable, os.path.join(FFDIR, "fftool", "fftool"), str(n), cat, str(n), an,
               "--box", f"{L:.3f}"]
     run(fftool, cwd=d)
-    with open(os.path.join(d, "pack.inp")) as fi, open(os.path.join(d, "packmol.log"), "w") as fo:
-        run(["packmol"], cwd=d, stdin=fi, stdout=fo)
+    packmol(d, "simbox.xyz")
     run(fftool + ["--gmx"], cwd=d)
     q = scale_top(os.path.join(d, "field.top"), os.path.join(d, "topol.top"), scale)
     os.rename(os.path.join(d, "config.pdb"), os.path.join(d, "conf.pdb"))
@@ -100,8 +129,7 @@ def build_opls(row, d, L):
     for ion in (cat, an):
         pack.append(f"\nstructure {ion}.pdb\n  number {n}\n  inside cube 1.0 1.0 1.0 {L - 2.0:.3f}\nend structure\n")
     open(os.path.join(d, "pack.inp"), "w").write("".join(pack))
-    with open(os.path.join(d, "pack.inp")) as fi, open(os.path.join(d, "packmol.log"), "w") as fo:
-        run(["packmol"], cwd=d, stdin=fi, stdout=fo)
+    packmol(d, "conf.pdb")
     top = ["; 0.8*OPLS-2009IL (Doherty et al. 2017), files from github.com/orlandoacevedo/IL\n",
            "#define _FF_OPLS\n#define _FF_OPLSAA\n\n[ defaults ]\n; nbfunc comb-rule gen-pairs fudgeLJ fudgeQQ\n",
            "1 3 yes 0.5 0.5\n\n"]
@@ -122,7 +150,7 @@ def main():
             print(f"{row['name']}: already built, skipped")
             continue
         os.makedirs(d, exist_ok=True)
-        L = box_angstrom(int(row["n_pairs"]), float(row["M_gmol"]), float(row["rho_exp_gcm3"]))
+        L = box_angstrom(int(row["n_pairs"]), float(row["M_gmol"]), float(row.get("rho_exp_gcm3") or row["rho_est_gcm3"]))
         print(f"{row['name']}: {row['ff']}, box {L:.2f} A", flush=True)
         builders = {"clp08": build_clp, "clp10": lambda *a: build_clp(*a, scale=1.0), "opls08": build_opls}
         builders[row["ff"]](row, d, L)

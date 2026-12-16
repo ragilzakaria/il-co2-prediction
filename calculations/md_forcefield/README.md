@@ -104,6 +104,10 @@ this (about 7 days), if it reproduces the 1 fs density, free volume and coordina
   result for the same force field, which tells whether the cheap insertion method can stand in for it.
 - 2 fs against 1 fs: 5 ns of [BMIM][BF4] CL&P at 2 fs, compared with the 1 fs run.
 
+**Pipeline (16 Dec):** `../md_features/` runs this protocol for the 81 liquids CL&P covers (its README). One change
+from the numbers above: the coordination numbers are taken at the first minimum of each run's own RDF, smoothed over
+0.08 nm (`scripts/extract_md_features.py`), since there is no 20 ns reference run for the dataset liquids.
+
 ## Force-field coverage of the dataset (15 Dec, for steps 4.3-4.4)
 
 `scripts/check_clp_coverage.py` (table `clp_coverage.csv`) types each of our 62 ions with CL&P base types from its

@@ -1,11 +1,12 @@
-"""Add one CO2 (co2_epm2.itp) to an fftool/CL&P GROMACS topology: python3 make_top.py topol.top topol_co2.top
+"""Add CO2 (co2_epm2.itp) to an fftool/CL&P GROMACS topology: python3 make_top.py topol.top topol_co2.top [n]
+(n CO2 molecules, default 1; step 4.4 uses 10 in the box, and 11 for the Widom insertion of one more)
 
 - atom types CO2C, CO2O (EPM2 Lennard-Jones, as virtual sites) and CO2M (mass sites, no interactions) go into
   [ atomtypes ];
 - [ nonbond_params ] with Lorentz-Berthelot cross terms between the CO2 sites and every ion atom type, because EPM2
   was fitted with that rule while CL&P mixes geometrically (direct space only: the LJ-PME mesh uses the geometric
   rule for all pairs, as in step 4.1);
-- the CO2 molecule type before [ system ], and "CO2 1" at the end of [ molecules ].
+- the CO2 molecule type before [ system ], and "CO2 n" at the end of [ molecules ].
 Plain Python 3, no other packages.
 """
 import re
@@ -19,7 +20,7 @@ CO2_TYPES = {  # name: (at.num, sigma nm, epsilon kJ/mol, ptype)
 }
 
 
-def main(src, dst):
+def main(src, dst, n_co2=1):
     lines = open(src).read().splitlines(keepends=True)
     out, section, ion_types, done_types = [], None, {}, False
     for line in lines:
@@ -46,10 +47,10 @@ def main(src, dst):
     assert done_types and ion_types, "no [ atomtypes ] section found"
     if not out[-1].endswith("\n"):
         out[-1] += "\n"
-    out.append("CO2                1\n")
+    out.append(f"CO2                {int(n_co2)}\n")
     open(dst, "w").writelines(out)
-    print(f"{dst}: CO2 added, {len(ion_types)} ion atom types, {2 * len(ion_types)} Lorentz-Berthelot cross terms")
+    print(f"{dst}: {int(n_co2)} CO2 added, {len(ion_types)} ion atom types, {2 * len(ion_types)} Lorentz-Berthelot cross terms")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:3])
+    main(*sys.argv[1:4])
