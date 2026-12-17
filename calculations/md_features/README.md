@@ -23,7 +23,7 @@ checkout as argument).
 
 CL&P (`il.ff`; `des.ff` for cholinium), charges scaled by 0.8 (`ff = clp08`, as in step 4.1) until step 4.2 shows
 whether the full charges (`clp10`) give better CO2 Henry constants; `make_md44_systems.py --ff clp10` rewrites the
-table for full charges. CO2 is EPM2 (rigid, `../md_henry/co2_epm2.itp`) with Lorentz-Berthelot cross terms, as in
+table for full charges. CO2 is EPM2 (rigid C=O bonds, flexible angle, `../md_henry/co2_epm2.itp`) with Lorentz-Berthelot cross terms, as in
 step 4.2.
 
 27 ions use CL&P's own files (e.g. `c4c1im.zmat` for [BMIM]); the script checks that each file's elemental formula is
@@ -47,8 +47,9 @@ Note: in the dataset, [P1,4,4,4] is methyltri(isobutyl)phosphonium (its SMILES),
 5. Analysis on the node: density and volume, centre-of-mass RDFs with coordination numbers (cation-anion,
    cation-cation, anion-anion, CO2-anion, CO2-cation), Bondi free volume (`gmx freevolume`, probe radius 0).
 
-1 fs time step with h-bond constraints by default; `DT=0.002 sbatch submit.sh` uses 2 fs if the step 4.4 check
-(`../md_forcefield/checks44.sh`) shows the features do not change. About 3 h per liquid at 1 fs.
+2 fs time step with h-bond constraints by default (`DT=0.001 sbatch submit.sh` for 1 fs): the step 4.4 check
+(16 Dec, `../md_forcefield/checks44.sh`) found density, free volume and coordination numbers within 0.4 % of the 1 fs
+run at twice the speed. About 1.6 h per liquid, about 5.5 days for all 81.
 
 ## Running
 

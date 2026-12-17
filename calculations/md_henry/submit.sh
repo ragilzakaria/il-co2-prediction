@@ -1,10 +1,10 @@
 #!/bin/bash
-# Roadmap step 4.2: CO2 Henry constants at 298.15 K from the free energy of decoupling one CO2 (EPM2, rigid) from
+# Roadmap step 4.2: CO2 Henry constants at 298.15 K from the free energy of decoupling one CO2 (EPM2, co2_epm2.itp) from
 # 200 ion pairs of each liquid in systems.tsv (CL&P, charges scaled to 0.8, as in step 4.1; bmim_tf2n_q1 has full
 # charges, the closest open stand-in for the full-charge force field of the Kerle et al. 2017 reference).
 #   build (../md_forcefield/build.py) -> em -> nvt_hot -> npt_hot -> npt_cool -> npt_eq (5 ns; mdp from step 4.1)
 #   -> insert one CO2 (gmx insert-molecules) -> em_co2 -> npt_co2 (0.5 ns, CO2 fully on)
-#   -> 21 lambda windows of 6 ns NPT (mdp/fep.mdp), run side by side with mdrun -multidir, 3 ranks each
+#   -> 21 lambda windows of 6 ns NPT (mdp/fep.mdp), run side by side with mdrun -multidir, 1 rank x 3 threads each
 #   -> gmx bar, and fe_analysis.py (TI, BAR, MBAR) -> <system>/results/
 # Finished stages are skipped and interrupted ones continue from their checkpoints: submit again after a time-out.
 #
@@ -20,7 +20,7 @@
 #SBATCH --output=%x_%j.log
 
 NWIN=21            # lambda states in mdp/fep.mdp
-NP_WIN=3           # ranks per window (21 x 3 = 63)
+                   # the windows are launched by run_windows in fep_launch.sh (1 rank x 3 threads each, 63 cores)
 NP_EQ=16           # ranks for the equilibration of the 200-pair boxes (small boxes do not split well over more)
 LIMIT_S=$((23 * 3600)); START_S=$(date +%s)
 HERE="$SLURM_SUBMIT_DIR"; [ -n "$HERE" ] || HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -92,12 +92,13 @@ for name in $SYSTEMS; do
     if [ "$n_done" -lt $NWIN ]; then
         h=$(hours_left)
         awk -v h=$h 'BEGIN {exit !(h < 0.1)}' && { echo "  out of time before the lambda windows"; break; }
-        echo "  $(date '+%d %b %H:%M') $NWIN lambda windows x $NP_WIN ranks (maxh $h)"
-        mpirun -np $((NWIN * NP_WIN)) $GMX mdrun -multidir $dirs -deffnm fep -cpi fep.cpt -maxh "$h" -ntomp 1 \
-            > fep.mdrun.out 2>&1
+        source "$HERE/fep_launch.sh"   # read now, not at submission, so it can be changed while the job is queued
+        echo "  $(date '+%d %b %H:%M') $NWIN lambda windows x $NT_WIN threads (maxh $h)"
+        run_windows "$dirs" "$h" > fep.mdrun.out 2>&1
         n_done=$(ls lam_*/fep.gro 2>/dev/null | wc -l)
         grep -h "Performance:" lam_0/fep.log | tail -1 | awk '{print "  per window: " $2 " ns/day"}'
-        [ "$n_done" -lt $NWIN ] && { echo "  windows not finished ($n_done of $NWIN; time limit or error, $PWD/lam_0/fep.log)"; break; }
+        grep -h -A3 "^Fatal error" fep.mdrun.out | head -4 | sed 's/^/  /'
+        [ "$n_done" -lt $NWIN ] && { echo "  windows not finished ($n_done of $NWIN; time limit or error, $PWD/fep.mdrun.out)"; break; }
     fi
     mkdir -p results
     $GMX bar -f lam_*/fep.xvg -b 1000 -o results/bar.xvg -oi results/bar_integral.xvg > results/bar.log 2>&1

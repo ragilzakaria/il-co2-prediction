@@ -51,6 +51,16 @@ viscous may already thin at 0.02, so 169 +- 22 cP (0.01 alone, -40 %) is the upp
 gives about half the experimental viscosity for both [BMIM] liquids, with densities 4-6 % low, while OPLS x0.8 with
 the same protocol is within 7 % for [BMIM][BF4].
 
+Third liquid (16 Dec): [BMIM][Tf2N] 1.411 g/cm3 (exp 1.436, -1.7 %; Goloviznina's x0.8 CL&P 1.385 against 1.414 at
+323 K, -2.1 %) and **85 +- 5 cP** from 0.01 alone, exp 51.2 (+67 %); 0.02 gives 59 and 0.03 gives 42 cP. Here the
+0.01 run is the steadier one (3 ns blocks 69-117 cP, all but one above 59), so the plateau test flags 0.02 as
+thinning. Too high a viscosity for [BMIM][Tf2N] matches Goloviznina's x0.8 CL&P value (54 +- 28 against 20.6 cP at
+323 K, 2.6 times). In all three CL&P liquids the viscosity drops from 0.01 to 0.02 (53 to 45, 169 to 136, 85 to
+59 cP), so 0.01 is the closer estimate of the Newtonian value throughout: 53 (-52 %), 169 (-40 %) and 85 cP (+67 %).
+**Step 4.1 summary:** scaled CL&P gives densities 2-6 % low and viscosities within about a factor of 2 either way,
+in line with the published x0.8 CL&P results. Step 4.4 therefore keeps to structural and thermodynamic features
+(density, free volume, coordination, CO2 solvation) and leaves out dynamics.
+
 ## Step 4.4 short protocol (15 Dec)
 
 How long must each of the 110 liquids be simulated for the step 4.4 features? Measured on the finished step 4.1
@@ -103,6 +113,22 @@ this (about 7 days), if it reproduces the 1 fs density, free volume and coordina
 - Widom convergence: 200 frames × 10⁶ insertions on the four step 4.1 runs; compare with the step 4.2 free-energy
   result for the same force field, which tells whether the cheap insertion method can stand in for it.
 - 2 fs against 1 fs: 5 ns of [BMIM][BF4] CL&P at 2 fs, compared with the 1 fs run.
+
+**Check results (16 Dec, first 1 h 14 min of step 4.2 job 583213):**
+- **Widom insertion converges** with 201 frames × 10⁶ insertions (3 min per liquid on 64 cores): no frame carries more
+  than 9 % of the weight (half, in the 21-frame test), and the bootstrap error of μ_ex is 0.24-0.33 kJ/mol, i.e.
+  ±10-14 % on the Henry constant. CL&P x0.8 at 298 K (`convergence_tpi.csv`): [BMIM][BF4] **74 bar** (68-82),
+  [BMIM][PF6] **60 bar** (52-68), [BMIM][Tf2N] **43 bar** (39-47), against experiment 59.0, 53.4 and 33.0 bar at
+  25 °C (Anthony et al.): 12-29 % too high, in the right order. Kerlé et al. 2017 (full-charge CL&P refinement, free
+  energy, 300 K) report 28 ± 3 bar for [BMIM][Tf2N]. The 20 bar of the 21-frame test was an unconverged value.
+  Whether Widom agrees with the free-energy method for the same force field is what step 4.2 answers. The OPLS run
+  was skipped (`make_top.py` needs the `[ atomtypes ]` in the .top, which the OPLS topology includes from a file;
+  OPLS is not used in step 4.4).
+- **2 fs reproduces 1 fs** (`convergence_2fs.csv`; 5 ns at 2 fs against 20 ns at 1 fs, [BMIM][BF4] CL&P): the density
+  (+0.12 %) and the cation-cation coordination number (+0.28 %) differ by 5-7 standard errors but by only 1 % and
+  4 % of their spread between liquids; free volume (-0.4 %), the other coordination numbers (≤ 0.1 %) and the RDF
+  peaks agree within the 5 ns noise. 138 ns/day against about 68 at 1 fs, no LINCS warnings. **Step 4.4 runs at
+  2 fs** (now the default in `../md_features/submit.sh`): about 5.5 days of node time for the 81 liquids instead of 10.
 
 **Pipeline (16 Dec):** `../md_features/` runs this protocol for the 81 liquids CL&P covers (its README). One change
 from the numbers above: the coordination numbers are taken at the first minimum of each run's own RDF, smoothed over

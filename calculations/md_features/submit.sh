@@ -13,7 +13,8 @@
 # left and the previous job of the chain finished at least one stage; touch STOP in this folder to end the chain.
 #
 # Usage on the login node, in this folder:   sbatch submit.sh [name ...]      (default: every liquid in systems.tsv)
-#   DT=0.002 sbatch submit.sh                2 fs time step (only if the step 4.4 check allows it); default 1 fs.
+#   DT=0.001 sbatch submit.sh                1 fs time step; default 2 fs (the step 4.4 check, 16 Dec, found the
+#                                            features unchanged at 2 fs; ../md_forcefield/README.md).
 #                                            A liquid keeps the time step it started with (dt.txt).
 #
 #SBATCH --job-name=md44
@@ -25,7 +26,7 @@
 #SBATCH --time=23:00:00
 #SBATCH --output=%x_%j.log
 
-DT="${DT:-0.001}"   # ps
+DT="${DT:-0.002}"   # ps
 NCO2=10
 HERE="$SLURM_SUBMIT_DIR"; [ -n "$HERE" ] || HERE="$(cd "$(dirname "$0")" && pwd)"
 HENRY="$HERE/../md_henry"   # EPM2 CO2 files and make_top.py (step 4.2)
