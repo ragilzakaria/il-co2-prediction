@@ -1,23 +1,26 @@
 """Roadmap step 4.4: systems table and CL&P input files for the short MD runs of every dataset liquid whose ions CL&P
-covers with published charges and all bonded terms (clp_coverage.csv: 81 ILs, 91 % of the data rows).
+covers (105 of the 110 ILs, 98 % of the data rows): the 81 whose ions il.ff covers with published charges and all
+bonded terms (clp_coverage.csv), and 24 more whose ions are built from published CL&P and OPLS-AA fragments with the
+terms il.ff lacks added in calculations/md_features/clp_ext.ff (EXTENDED; see README.md there).
 
 For each ion this script either
   - points to CL&P's own file (DIRECT: the ions the CL&P repository has, e.g. c4c1im.zmat for [BMIM]), after
     checking that the file's elemental formula is the ion's; or
   - writes calculations/md_features/ions/<ion>.xyz for fftool: a 3D structure (RDKit ETKDG + MMFF) whose atom names
     are CL&P atom types, assigned by the family rules in type_ion() (alkyl-chain lengths and substitution patterns
-    that CL&P has for a sibling ion: [C7MIM] from c6c1im/c8c1im, [N4,1,1,1] from N1111/N4444, ...).
+    that CL&P has for a sibling ion: [C7MIM] from c6c1im/c8c1im, [N4,1,1,1] from N1111/N4444, ...) or, for the
+    EXTENDED ions, in type_extended() (these name ions/il_ext.ff = il.ff + clp_ext.ff, or des.ff for [thma]).
 The family rules are checked first: typing the SMILES of every CL&P ion of those families must give exactly the
 atom-type counts of CL&P's own file (P4444 uses CT2 for the third chain carbon where P66614 uses CS; both are
 q = -0.12 e on the same CT Lennard-Jones type, so CT2 is read as CS). Every generated ion must have a total charge
-of +-1 e from the il.ff charges.
+of +-1 e from the charges of the force-field file it names.
 
 Box size: about 15,000 atoms (the size of the step 4.1 boxes the short protocol was checked on), i.e.
 n_pairs = round(15000 / atoms per ion pair). The starting density (Packmol packs at 80 % of it, build.py) is an
 estimate from the ions' van der Waals volumes (RDKit), V_m = (V_cation + V_anion) N_A / k, with the packing factor k
 fitted to the experimental densities of [BMIM][BF4], [BMIM][PF6] and [BMIM][Tf2N]; the NPT stages relax it.
 
-Writes calculations/md_features/systems.tsv (rows in order of data rows, most first) and ions/*.xyz.
+Writes calculations/md_features/systems.tsv (rows in order of data rows, most first), ions/*.xyz and ions/il_ext.ff.
 Run from the repository root (needs RDKit):
     python scripts/make_md44_systems.py <CL&P folder: github.com/paduagroup/clandp> [--ff clp08|clp10]
 """
@@ -35,6 +38,7 @@ from rdkit.Chem import AllChem, Descriptors
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "calculations", "md_features")
 COVERAGE = os.path.join(ROOT, "calculations", "md_forcefield", "clp_coverage.csv")
+EXTRA = os.path.join(OUT, "clp_ext.ff")  # terms il.ff lacks, for the EXTENDED ions
 IONS = os.path.join(ROOT, "baselines", "inputs", "ions.csv")
 DATA = os.path.join(ROOT, "baselines", "inputs", "data.csv")
 TARGET_ATOMS = 15000
@@ -208,13 +212,191 @@ def type_ion(smiles):
     return m, (None if None in t else t)
 
 
-def write_xyz(m, types, name, path, seed=0xC1A9):
+# Ions that il.ff does not fully cover, built from published CL&P and OPLS-AA fragments with the terms in
+# calculations/md_features/clp_ext.ff (see README.md there): typed by type_extended(), written with il_ext.ff
+# (il.ff + clp_ext.ff); [thma] needs no new term and uses CL&P's des.ff (cholinium hydroxyethyl types).
+EXTENDED = ["[HOC2MIM]", "[HOC3MIM]", "[aMIM]", "[HMPY]", "[PMPY]", "[C4MPY]", "[HOEPY]", "[COCMPYR]", "[PMPip]",
+            "[thma]", "[MDEGSO4]", "[NfO]", "[C3F7CO2]", "[DMPO4]", "[DEPO4]"]
+EXT_FF = "il_ext.ff"
+# the same typing rules, checked against CL&P's own files of each family (atom-type counts)
+CHECK_EXT = {"c2OHc1im.zmat": "OCCN1C=[N+](C=C1)C", "c4pyri.zmat": "CCCC[n+]1ccccc1", "c2py.xyz": "CC[n+]1ccccc1",
+             "c3c1pyrr.zmat": "CCC[N+]1(C)CCCC1", "c2o1mpyr.xyz": "COCC[N+]1(C)CCCC1",
+             "cholinium.xyz": "C[N+](C)(C)CCO", "c2SO4.zmat": "CCOS(=O)(=O)[O-]"}
+
+
+def _heavy(m, i, skip=()):
+    return [n.GetIdx() for n in m.GetAtomWithIdx(i).GetNeighbors() if n.GetAtomicNum() > 1 and n.GetIdx() not in skip]
+
+
+def _walk(m, head, root):
+    """Heavy atoms of the unbranched substituent of `head` that starts at `root`, outwards."""
+    out, prev, i = [root], head, root
+    while True:
+        nxt = _heavy(m, i, skip=(prev,))
+        if not nxt:
+            return out
+        assert len(nxt) == 1, "branched substituent"
+        prev, i = i, nxt[0]
+        out.append(i)
+
+
+def _n_chain(m, t, head, root, ff):
+    """CL&P types of a substituent on a cationic N: the N-CH2 (or N-CH3) group carries +0.09 (+0.22) and the rest
+    of the chain +0.13, placed on its second carbon (CL&P's rule for alkyl, ether and hydroxyl chains)."""
+    c = _walk(m, head, root)
+    s = "".join(m.GetAtomWithIdx(i).GetSymbol() for i in c)
+    if s == "C":
+        names = ["C1"]
+    elif s == "COC":  # methoxymethyl
+        names = ["C1AO", "OY", "C3O"]
+    elif s == "CCOC":  # methoxyethyl (CL&P c2o1mpyr)
+        names = ["C1A", "COM", "OY", "C3O"]
+    elif s == "CO":
+        raise ValueError("hydroxymethyl")
+    elif s.endswith("O"):  # hydroxyalkyl: CL&P c2OHc1im / des.ff cholinium, OPLS-AA alcohol CH2OH
+        names = {"CCO": ["C1A", "COL" if ff == "des.ff" else "C2O", "OH"], "CCCO": ["C1A", "C2", "CTO", "OH"]}[s]
+    elif m.GetBondBetweenAtoms(c[1], c[2]) if len(c) > 2 else False:
+        if m.GetBondBetweenAtoms(c[1], c[2]).GetBondType() == Chem.BondType.DOUBLE:  # allyl
+            names = ["C1A", "CMA", "CMB"]
+        else:
+            names = ["C1A", "C2"] + ["CS"] * (len(c) - 3) + ["CT"]
+    else:
+        names = ["C1A", "CE"]
+    for i, n in zip(c, names):
+        t[i] = n
+    for i, n in zip(c, names):
+        for h in (x for x in m.GetAtomWithIdx(i).GetNeighbors() if x.GetAtomicNum() == 1):
+            t[h.GetIdx()] = {"C1": "H1", "C1A": "H1", "C1AO": "H1", "C3O": "HY", "CTO": "HCO", "OH": "HO",
+                             "CMA": "HCM", "CMB": "HCM"}.get(n, "HC")
+
+
+def type_extended(smiles):
+    """CL&P types (RDKit atom order, explicit H) and force-field file for the EXTENDED ions."""
+    m = Chem.AddHs(Chem.MolFromSmiles(smiles))
+    t = [None] * m.GetNumAtoms()
+    sym = [a.GetSymbol() for a in m.GetAtoms()]
+    ri = m.GetRingInfo()
+    dist = Chem.GetDistanceMatrix(m)
+    ff = EXT_FF
+    hs = lambda i: [n.GetIdx() for n in m.GetAtomWithIdx(i).GetNeighbors() if n.GetAtomicNum() == 1]
+    nplus = [a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == "N" and a.GetFormalCharge() == 1]
+    if nplus:  # cations
+        rings = [r for r in ri.AtomRings() if any(sym[i] == "N" for i in r)]
+        heads = []
+        if rings and len(rings[0]) == 5 and sum(sym[i] == "N" for i in rings[0]) == 2:  # imidazolium
+            r = rings[0]
+            ns = [i for i in r if sym[i] == "N"]
+            for i in r:
+                if sym[i] == "N":
+                    t[i] = "NA"
+                else:
+                    t[i] = "CR" if all(j in ns for j in _heavy(m, i)) else "CW"
+                    for h in hs(i):
+                        t[h] = "HCR" if t[i] == "CR" else "HCW"
+            heads = ns
+        elif rings and len(rings[0]) == 6 and m.GetAtomWithIdx(nplus[0]).GetIsAromatic():  # pyridinium
+            r, n = rings[0], nplus[0]
+            t[n] = "NAP"
+            for i in r:
+                if i == n:
+                    continue
+                t[i] = {1: "CAPO", 2: "CAPM", 3: "CAPP"}[int(dist[n][i])]
+                for h in hs(i):
+                    t[h] = "HAP"
+                for j in _heavy(m, i, skip=r):  # ring methyl: OPLS-AA CT/HC, ipso carbon CAPM + HAP
+                    t[i], t[j] = "CAPX", "CT"
+                    for h in hs(j):
+                        t[h] = "HC"
+            heads = [n]
+        elif rings:  # pyrrolidinium, piperidinium
+            r, n = rings[0], nplus[0]
+            t[n] = "N4"
+            for i in r:
+                if i != n:
+                    t[i] = {1: "C1A", 2: "C2", 3: "CS"}[int(dist[n][i])]
+                    for h in hs(i):
+                        t[h] = "H1" if t[i] == "C1A" else "HC"
+            heads = [n]
+        else:  # acyclic ammonium with hydroxyethyl chains: CL&P des.ff (cholinium)
+            t[nplus[0]] = "N4"
+            heads, ff = [nplus[0]], "des.ff"
+        for h in heads:
+            for j in _heavy(m, h):
+                if t[j] is None:
+                    _n_chain(m, t, h, j, ff)
+    elif "S" in sym and "F" not in sym:  # alkyl sulfate, chain with ether oxygens
+        for a in m.GetAtoms():
+            i, z = a.GetIdx(), a.GetSymbol()
+            hv = _heavy(m, i)
+            if z == "S":
+                t[i] = "SO"
+            elif z == "O":
+                t[i] = "OS4" if len(hv) == 1 else ("OC4" if "S" in [sym[j] for j in hv] else "OY")
+            elif z == "C":
+                on_oc = any(sym[j] == "O" and "S" in [sym[k] for k in _heavy(m, j)] for j in hv)
+                on_oy = any(sym[j] == "O" and len(_heavy(m, j)) == 2 and "S" not in [sym[k] for k in _heavy(m, j)]
+                            for j in hv)
+                if on_oc:
+                    t[i], th = "CS4", "HS4"
+                elif on_oy:
+                    t[i], th = ("C3O" if len(hs(i)) == 3 else "CSO"), "HY"
+                else:
+                    t[i], th = ("CT" if len(hs(i)) == 3 else "CS"), "HC"
+                for h in hs(i):
+                    t[h] = th
+    elif "S" in sym:  # perfluoroalkanesulfonate (triflate charges on SO3, longer-chain CL&P types on the chain)
+        s = sym.index("S")
+        for a in m.GetAtoms():
+            i, z = a.GetIdx(), a.GetSymbol()
+            if z == "S":
+                t[i] = "SBT"
+            elif z == "O":
+                t[i] = "OTF"
+            elif z == "C":
+                nf = sum(sym[j] == "F" for j in _heavy(m, i))
+                t[i] = "C1F" if dist[s][i] == 1 else ("CEF" if nf == 3 else "CSF")
+                for j in _heavy(m, i):
+                    if sym[j] == "F":
+                        t[j] = "F1" if dist[s][i] == 1 else "F"
+    elif "P" in sym:  # dialkyl phosphate, OPLS-AA
+        for a in m.GetAtoms():
+            i, z = a.GetIdx(), a.GetSymbol()
+            if z == "P":
+                t[i] = "PDP"
+            elif z == "O":
+                t[i] = "ODP" if len(_heavy(m, i)) == 1 else "OSP"
+            elif z == "C":
+                if any(sym[j] == "O" for j in _heavy(m, i)):
+                    t[i], th = ("CDP" if len(hs(i)) == 3 else "CEP"), "HDP"
+                else:
+                    t[i], th = "CT", "HC"
+                for h in hs(i):
+                    t[h] = th
+    else:  # perfluoroalkyl carboxylate
+        co = next(a.GetIdx() for a in m.GetAtoms() if a.GetSymbol() == "C" and
+                  sum(sym[j] == "O" for j in _heavy(m, a.GetIdx())) == 2)
+        for a in m.GetAtoms():
+            i, z = a.GetIdx(), a.GetSymbol()
+            if z == "O":
+                t[i] = "O2F"
+            elif i == co:
+                t[i] = "CO2"
+            elif z == "C":
+                nf = sum(sym[j] == "F" for j in _heavy(m, i))
+                t[i] = "CFA2" if dist[co][i] == 1 else ("CTF" if nf == 3 else "CSF")
+                for j in _heavy(m, i):
+                    if sym[j] == "F":
+                        t[j] = "FFA" if t[i] == "CFA2" else "F"
+    return m, (None if None in t else t), ff
+
+
+def write_xyz(m, types, name, path, ff="il.ff", seed=0xC1A9):
     mh = Chem.Mol(m)
     assert AllChem.EmbedMolecule(mh, randomSeed=seed) == 0, name
     AllChem.MMFFOptimizeMolecule(mh, maxIters=2000)
     xyz = mh.GetConformer().GetPositions()
     with open(path, "w") as f:
-        f.write(f"{len(types)}\n{name} il.ff\n")
+        f.write(f"{len(types)}\n{name} {ff}\n")
         for ty, (x, y, z) in zip(types, xyz):
             f.write(f"{ty:<5s} {x:12.5f} {y:12.5f} {z:12.5f}\n")
     return mh
@@ -250,9 +432,20 @@ def main():
         ok_all &= same
         print(f"  {fn:15s} {'same' if same else 'DIFFERENT'}" + ("" if same else f"  file {dict(want)}  rules {dict(got)}"))
 
+    for fn, smi in CHECK_EXT.items():
+        want = collections.Counter(SAME.get(x, x) for x in file_types(os.path.join(a.clandp, fn))[0])
+        got = collections.Counter(type_extended(smi)[1] or [])
+        same = got == want
+        ok_all &= same
+        print(f"  {fn:15s} {'same' if same else 'DIFFERENT'} (extended rules)" +
+              ("" if same else f"  file {dict(want)}  rules {dict(got)}"))
+
     # 2. every ready ion: CL&P file (formula checked) or generated file (charge checked)
+    ffs = {"il.ff": ff, "des.ff": read_ff(os.path.join(a.clandp, "des.ff")),
+           EXT_FF: {**read_ff(os.path.join(a.clandp, "il.ff")), **read_ff(EXTRA)}}
     cov = pd.read_csv(COVERAGE)
     ready = set(cov.ion[(cov.bonded == "all terms in il.ff") & cov.charges.str.startswith("published")])
+    ready |= set(EXTENDED)
     ions = pd.read_csv(IONS).set_index("ion")
     d = pd.read_csv(DATA, usecols=["IL", "cation", "anion"])
     il = d.groupby(["IL", "cation", "anion"]).size().rename("n_rows").reset_index()
@@ -261,12 +454,30 @@ def main():
     os.makedirs(os.path.join(OUT, "ions"), exist_ok=True)
     for f in os.listdir(os.path.join(OUT, "ions")):
         os.remove(os.path.join(OUT, "ions", f))
+    with open(os.path.join(OUT, "ions", EXT_FF), "w") as f:  # il.ff followed by our additions
+        f.write(f"# {EXT_FF}: CL&P il.ff (github.com/paduagroup/clandp, MIT licence) followed by ../clp_ext.ff;\n"
+                f"# written by scripts/make_md44_systems.py, do not edit\n")
+        f.write(open(os.path.join(a.clandp, "il.ff")).read())
+        f.write("\n" + open(EXTRA).read())
     info = {}
-    print(f"\nIons ({len(used)} in liquids that CL&P covers):")
+    print(f"\nIons ({len(used)} in liquids that CL&P covers, {len(set(EXTENDED) & used)} with clp_ext.ff or des.ff):")
     for ion in sorted(used):
         smi, kind = ions.loc[ion, "smiles"], ions.loc[ion, "kind"]
         want_q = 1.0 if kind == "cation" else -1.0
-        if ion in DIRECT:
+        if ion in EXTENDED:
+            m, types, fffile = type_extended(smi)
+            if types is None:
+                print(f"  {ion:14s} NOT TYPED")
+                ok_all = False
+                continue
+            fx = ffs[fffile]
+            q = sum(fx[x][1] for x in types)
+            elem_ok = all(element(fx[x][0]) == at.GetSymbol() for x, at in zip(types, m.GetAtoms()))
+            good = elem_ok and abs(q - want_q) < 1e-6
+            fn = f"{slug(ion)}.xyz"
+            write_xyz(m, types, slug(ion), os.path.join(OUT, "ions", fn), ff=fffile)
+            src = f"generated ions/{fn} ({fffile})"
+        elif ion in DIRECT:
             fn = DIRECT[ion]
             types, ffname = file_types(os.path.join(a.clandp, fn))
             form = collections.Counter(element(ff[x][0]) for x in types)

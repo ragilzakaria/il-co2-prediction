@@ -1,0 +1,108 @@
+# Additions to CL&P il.ff for the step 4.4 ions that il.ff does not fully cover (17 Dec 2026).
+# make_md44_systems.py appends this file to il.ff (github.com/paduagroup/clandp, commit in
+# ../md_forcefield/forcefields.txt) and writes the result to ions/il_ext.ff, which the generated ion files name.
+# Same units and functional forms as il.ff: bonds and angles E = k/2 (x - x0)^2 with k in kJ/mol/A^2 or
+# kJ/mol/rad^2, torsions OPLS V1-V4 in kJ/mol. OPLS-AA values are from GROMACS 2023.3 oplsaa.ff (ffnonbonded.itp,
+# ffbonded.itp): bond and angle constants divided by 100 (nm -> A), Ryckaert-Bellemans torsions converted to V1-V4.
+# Every term below is either a published OPLS-AA or CL&P value for the same atom types, or (marked "analog") the
+# published value for the closest analogous types; see README.md, "Ions built from fragments".
+
+ATOMS
+#     typ   m/u     q/e    pot   pars
+# 3-methylpyridinium: ring carbon carrying the methyl takes the charge of the C-H it replaces (CAPM + HAP);
+# the methyl is an OPLS-AA CT/HC group with zero net charge
+CAPX  CA   12.011   0.08   lj    3.55   0.29288
+# methoxymethyl on N (N-CH2-O): C1A and the ether CH2 (COM + 2 HC) merged, with H1 hydrogens
+C1AO  CT   12.011   0.16   lj    3.50   0.27614
+# perfluoroalkyl carboxylate: CF2 next to the carboxylate keeps the net charge of the CF3 group of
+# trifluoroacetate (CFA + 3 FFA = -0.20) with FFA fluorines
+CFA2  CF   12.011   0.20   lj    3.50   0.27614
+# allyl OPLS-AA: =CH- (opls_142, -0.115, plus the +0.13 that CL&P places on the second carbon of every
+# N-substituent), =CH2 (opls_143), H on alkene carbon (opls_144)
+CMA   CM   12.011   0.015  lj    3.55   0.317984
+CMB   CM   12.011  -0.230  lj    3.55   0.317984
+HCM   HC    1.008   0.115  lj    2.42   0.12552
+# dialkyl phosphate OPLS-AA (dimethyl phosphate opls_440-444); in diethyl phosphate the CH2 carbon takes the
+# charge of the H it replaces (0.30 - 0.03) and the added methyl is a CL&P CT/HC group with zero net charge
+PDP   PD   30.974   1.62   lj    3.74   0.83680
+ODP   OD   15.999  -0.92   lj    3.15   0.83680
+OSP   OP   15.999  -0.60   lj    2.90   0.58576
+CDP   CT   12.011   0.30   lj    3.50   0.27614
+CEP   CT   12.011   0.27   lj    3.50   0.27614
+HDP   HC    1.008  -0.03   lj    2.50   0.12552
+
+BONDS
+# i j    pot    re/A    ka/kjmol-1
+# alkene OPLS-AA
+CM  CM   harm   1.340   4594.0
+CM  HC   harm   1.080   2845.1
+CM  CT   harm   1.510   2652.7
+# phosphate OPLS-AA
+PD  OD   harm   1.480   4393.2
+PD  OP   harm   1.610   1924.6
+OP  CT   harm   1.410   2677.8
+
+ANGLES
+# i j   k    pot    th/deg  ka/kjmol-1
+# alkene OPLS-AA
+CM  CM  CT   harm   124.0   585.8
+CM  CM  HC   harm   120.0   292.9
+CT  CM  HC   harm   117.0   292.9
+HC  CM  HC   harm   117.0   292.9
+CM  CT  HC   harm   109.5   292.9
+# allyl on imidazolium: analog NA-CT-CT (il.ff)
+NA  CT  CM   harm   112.7   488.3
+# phosphate OPLS-AA
+OD  PD  OD   harm   119.9   1171.5
+OD  PD  OP   harm   108.23  836.8
+OP  PD  OP   harm   102.6   376.6
+PD  OP  CT   harm   120.5   836.8
+OP  CT  HC   harm   109.5   292.9
+OP  CT  CT   harm   109.5   418.4
+# methoxymethyl on N: analog CT-CT-OY (il.ff, OPLS-AA ethers)
+NT  CT  OY   harm   109.5   418.4
+# perfluorobutanoate: analog CT-CT-CO (il.ff, OPLS-AA carboxylates)
+CF  CF  CO   harm   111.1   527.2
+
+DIHEDRALS
+# i j   k   l    pot     v1        v2        v3        v4
+# hydroxyethyl on imidazolium and pyridinium: analog NA-CT-CT-OY (il.ff, alkoxy imidazolium); il.ff has no
+# NA-CT-CT-OH, so CL&P's own c2OHc1im file runs without this torsion
+NA  CT  CT  OH   opls    5.4392   -0.2092    0.8368    0.0000
+# hydroxypropyl: CL&P des.ff (same values as CT-CT-CT-OY, OPLS-AA)
+CT  CT  CT  OH   opls    7.1588   -2.0920    2.7740    0.0000
+# 3-methylpyridinium: analog NA-CA-CA-CA (il.ff pyridinium, AMBER aromatic X-CA-CA-X)
+CT  CA  CA  NA   opls    0.0000   30.3340    0.0000    0.0000
+# methoxymethyl on N: analogs CT-NT-CT-CT (il.ff ammonium) and CT-OY-CT-CT (il.ff ethers)
+CT  NT  CT  OY   opls    1.7405   -0.5356    2.9079    0.0000
+CT  OY  CT  NT   opls    2.7196   -1.0460    2.8033    0.0000
+# ether-substituted alkyl sulfate: analog OY-CT-CT-OY (il.ff ethers)
+OC  CT  CT  OY   opls   -2.3012    0.0000    0.0000    0.0000
+# nonaflate: analog CF-CF-CF-F (il.ff fluoroalkyl; FB is the fluorine of the sulfonyl-bonded CF2)
+CF  CF  CF  FB   opls    1.2552    0.0000    1.6736    0.0000
+# perfluorobutanoate: analogs CF-CF-CF-CT, CT-CT-CO-O2 and CT-CF-CF-F (il.ff)
+CF  CF  CF  CO   opls   14.6750   -0.9179   -2.8980   -2.0174
+CF  CF  CO  O2   opls    0.0000    3.4309    0.0000    0.0000
+CO  CF  CF  F    opls    0.0000    0.0000    2.7656    0.0000
+# alkene OPLS-AA (X-CM-CM-X, CM-CM-CT-HC, HC-CM-CT-HC)
+HC  CM  CM  HC   opls    0.0000   58.5760    0.0000    0.0000
+CT  CM  CM  HC   opls    0.0000   58.5760    0.0000    0.0000
+CM  CM  CT  HC   opls    0.0000    0.0000   -1.5565    0.0000
+HC  CM  CT  HC   opls    0.0000    0.0000    1.3305    0.0000
+# allyl on imidazolium: analogs CM-CM-CT-CT and HC-CM-CT-OS (OPLS-AA), CW-NA-CT-CT and CR-NA-CT-CT (il.ff)
+CM  CM  CT  NA   opls    1.4477    1.6945   -3.7823    0.0000
+HC  CM  CT  NA   opls    0.0000    0.0000    1.9581    0.0000
+CW  NA  CT  CM   opls   -7.1535    6.1064    0.7939    0.0000
+CR  NA  CT  CM   opls   -5.2691    0.0000    0.0000    0.0000
+# phosphate OPLS-AA (Me2PO4-)
+CT  OP  PD  OD   opls    0.0000    0.0000    2.3514    0.0000
+CT  OP  PD  OP   opls    0.0000  -10.0416    2.0920    0.0000
+HC  CT  OP  PD   opls    0.0000    0.0000    1.4937    0.0000
+HC  CT  CT  OP   opls    0.0000    0.0000    1.9581    0.0000
+# diethyl phosphate: analog CT-CT-OY-CT (il.ff ethers; oplsaa.ff's CT-CT-OS-P is marked as a guess)
+CT  CT  OP  PD   opls    2.7196   -1.0460    2.8033    0.0000
+
+IMPROPER
+# alkene carbons OPLS-AA (improper_Z_CM_X_Y, 62.76 kJ/mol periodic n = 2, i.e. V2 = 125.52 in il.ff's form)
+CT  CM  CM  HC   opls    0.0000  125.5200    0.0000    0.0000
+CM  HC  CM  HC   opls    0.0000  125.5200    0.0000    0.0000

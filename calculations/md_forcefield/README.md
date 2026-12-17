@@ -173,6 +173,11 @@ Published parameters for the 10 uncovered ILs (searched 15 Dec):
   not sulfonium); would need new charges and a few new terms, built from CL&P's [Tf2N] and OPLS-AA sulfide fragments.
 - [HSO4] (1 IL, 3 rows): no set found; not worth building for 3 points.
 
+17 Dec: the 19 ILs of the second group and the 5 dialkyl phosphate and allyl ILs are now built for step 4.4, from
+published CL&P and OPLS-AA fragments with the missing terms added (`../md_features/clp_ext.ff`; ions, charges and
+the source of every term in `../md_features/README.md`, "Ions built from fragments"). Step 4.4 then covers 105 of
+the 110 ILs and 11,798 of the 12,026 rows (98.1 %). Left: [TCB] (2 ILs), [S222], [methide], [HSO4] (228 rows).
+
 Files:
 - `systems.tsv`: the systems; `forcefields.txt`: the force-field checkouts (commits) on Mahameru
 - `build.py`: boxes and topologies (fftool + Packmol for CL&P, charges scaled by 0.8; Acevedo's ITP files for OPLS)

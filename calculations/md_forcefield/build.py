@@ -10,7 +10,8 @@ Force fields (charges scaled to +-0.8 e unless stated):
 
 Ion columns name a CL&P molecule file: "c4c1im" means c4c1im.zmat; a name with an extension (CCN3.xyz) is used as is.
 Files are taken from <MD_DIR>/ions/ if there (step 4.4 writes generated ones there), else from the CL&P checkout;
-the force-field file each one names (il.ff, or des.ff for cholinium) is copied next to it. The density column is
+the force-field file each one names (il.ff, des.ff for cholinium, or step 4.4's il_ext.ff) is copied next to it,
+from <MD_DIR>/ions/ if there. The density column is
 rho_exp_gcm3 or, where no measured value is at hand, rho_est_gcm3 (step 4.4).
 
 Each system gets <name>/conf.pdb (Packmol, n_pairs ion pairs at 80 % of that density), <name>/topol.top
@@ -98,7 +99,8 @@ def ion_file(name, d):
     shutil.copy(local if os.path.exists(local) else os.path.join(FFDIR, "clandp", f), d)
     lines = [l.strip() for l in open(os.path.join(d, f)) if l.strip()]
     ff = lines[1].split()[-1] if f.endswith(".xyz") else lines[-1]
-    shutil.copy(os.path.join(FFDIR, "clandp", ff), d)
+    local_ff = os.path.join(HERE, "ions", ff)  # e.g. il_ext.ff (il.ff + clp_ext.ff, step 4.4)
+    shutil.copy(local_ff if os.path.exists(local_ff) else os.path.join(FFDIR, "clandp", ff), d)
     return f
 
 
