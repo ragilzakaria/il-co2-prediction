@@ -35,15 +35,14 @@ GEOM = os.path.join(ROOT, "calculations", "conformers_crest")  # manifest: ion n
 REOPT = os.path.join(ROOT, "calculations", "conformers_r2scan3c")
 
 
-def main():
-    df, y, base, _ = prepare()
-    sets = {"counts": base["counts"], "wb97xd3": base["wb97xd3"], "wb97xd3_sigma": base["wb97xd3"] + sig_cols(),
-            "phase5": phase5_cols(base)}
+def write_ions(df, dest):
+    """Write the r2SCAN-3c geometry of every ion in df to dest/ions/<file>.xyz, after checking SMILES charge and
+    element counts against the geometry; return the ion table (also used by scripts/make_benchmark.py)."""
     chosen = pd.read_csv(os.path.join(REOPT, "selected_cosmo.tsv"), sep="\t").set_index("ion")
     smi = pd.read_csv(SMILES).set_index("ion_abbreviation").smiles
     man = pd.read_csv(os.path.join(GEOM, "manifest.csv")).set_index("ion_abbreviation")
 
-    os.makedirs(os.path.join(DEST, "ions"), exist_ok=True)
+    os.makedirs(os.path.join(dest, "ions"), exist_ok=True)
     ions = []
     for side in ("cation", "anion"):
         for ion in sorted(df[side].unique()):
@@ -57,12 +56,21 @@ def main():
             n = int(lines[0])
             elems = Counter(line.split()[0] for line in lines[2:2 + n])
             assert elems == Counter(a.GetSymbol() for a in mol.GetAtoms()), (ion, elems)
-            with open(os.path.join(DEST, "ions", f"{name}.xyz"), "w") as f:
+            with open(os.path.join(dest, "ions", f"{name}.xyz"), "w") as f:
                 f.write("\n".join([lines[0], f"{ion} charge {q:+d}; r2SCAN-3c, step-3.2 candidate {c.candidate}, "
                                    f"lowest in the COSMO conductor"] + lines[2:2 + n]) + "\n")
             ions.append(dict(ion=ion, kind=side, smiles=smi[ion], charge=q, n_atoms=n, xyz=f"ions/{name}.xyz",
                              candidate=c.candidate))
-    pd.DataFrame(ions).to_csv(os.path.join(DEST, "ions.csv"), index=False)
+    return pd.DataFrame(ions)
+
+
+def main():
+    df, y, base, _ = prepare()
+    sets = {"counts": base["counts"], "wb97xd3": base["wb97xd3"], "wb97xd3_sigma": base["wb97xd3"] + sig_cols(),
+            "phase5": phase5_cols(base)}
+    smi = pd.read_csv(SMILES).set_index("ion_abbreviation").smiles
+    ions = write_ions(df, DEST)
+    ions.to_csv(os.path.join(DEST, "ions.csv"), index=False)
 
     cols = list(dict.fromkeys(c for s in sets.values() for c in s))
     out = pd.DataFrame({"row": range(len(df)), "IL": df.IL.to_numpy(), "cation": df.cation.to_numpy(),

@@ -58,3 +58,9 @@ is rebuilt, run both scripts, then `scripts/merge_referenced_model_dataset.py` (
 
 `literature_reference/`: 518 published computed values from seven sources, each row with its source,
 DOI and the table it was read from. See `literature_reference/README.md`.
+
+## Benchmark release
+
+`benchmark/` (repository root) holds the curated dataset as a benchmark: the points with their sources, the
+ion and IL feature tables, nine feature levels, fixed split files, an evaluation and null-test module and
+reference results. Built from the files above by `scripts/make_benchmark.py`; see `benchmark/README.md`.
