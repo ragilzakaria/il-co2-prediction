@@ -40,6 +40,38 @@ login node on 9 Dec (grompp of every stage, and a zero-step run of a λ window: 
 Lorentz–Berthelot cross terms and free-energy perturbation with LJ-PME all work; the LJ-PME mesh energy changes
 between the coupled and decoupled states, so the long-range dispersion is perturbed too).
 
+## Results (19 Dec; [BMIM][PF6] still running)
+
+Jobs 583571 and 583593 (17–19 Dec, no errors); [BMIM][PF6] runs in 583986 (expected about 09:30 on 20 Dec); step 4.4 is queued behind it (job 584183). ΔG_dec in
+kJ/mol (5-block standard errors); K_H in bar at 298.15 K; densities in g/cm³ (box with one CO₂, 200 ion pairs).
+
+| System | Charges | ρ sim (exp) | ΔG MBAR | ΔG BAR | ΔG TI | K_H MBAR | Widom (step 4.4 check) | Experiment, 25 °C | Our data fit |
+|---|---|---|---|---|---|---|---|---|---|
+| [BMIM][Tf2N] | ±1.0 | 1.442 (1.436) | 1.95 ± 0.23 | 2.30 ± 0.29 | 2.29 ± 0.28 | 38.9 ± 3.7 | – | 33.0 | 36.8 |
+| [BMIM][Tf2N] | ±0.8 | 1.409 (1.436) | 2.12 ± 0.10 | 2.04 ± 0.20 | 2.00 ± 0.20 | **35.4 ± 1.5** | 42.5 (38.6–46.9) | 33.0 | 36.8 |
+| [BMIM][BF4] | ±0.8 | 1.136 (1.209) | 1.71 ± 0.14 | 1.74 ± 0.20 | 1.72 ± 0.20 | **62.6 ± 3.6** | 74.5 (67.6–82.1) | 59.0; 56.5 | 68.4 |
+| [BMIM][PF6] | ±0.8 | running | | | | | 59.6 (52.2–67.9) | 53.4 | 61.5 |
+
+Experiment: Anthony et al. 2005; Cadena et al. 2004 for the second [BF4] value. `gmx bar` gives the same ΔG as our BAR
+in all three (2.30, 2.03, 1.74). TI and BAR agree with MBAR within 1.5 standard errors in every system.
+
+- **Against experiment**: with charges ×0.8 both liquids are **6–7 % above experiment** (11 % against Cadena's
+  [BF4] value), and 4–9 % below the Henry law fitted to our data. Kerlé et al. 2017 (KPL, full charges) give
+  28 ± 3 bar for [BMIM][Tf2N], 15 % below experiment.
+- **Charge scaling** ([BMIM][Tf2N]): full charges give μ_ex −1.95 ± 0.23 against −2.12 ± 0.10 kJ/mol, a difference of
+  0.18 ± 0.25 kJ/mol, so the 0.8 scaling does not move K_H measurably (38.9 against 35.4 bar). Full charges fit the
+  density better (+0.4 % against −1.9 %), but the same 6 ns windows give twice the block error and a larger
+  MBAR–BAR spread (0.35 against 0.09 kJ/mol), the sign of slower dynamics. **Decision for step 4.4 (19 Dec): keep ×0.8**
+  (as accurate for K_H, faster sampling, and the viscosities of step 4.1); [BMIM][PF6] adds a third check.
+- **Widom against free energy** (same force field, ×0.8): Widom insertion on the step 4.1 runs gives μ_ex
+  0.43 ± 0.28 ([BF4]) and 0.45 ± 0.26 kJ/mol ([Tf2N]) higher than MBAR, i.e. K_H about 19 % higher. The offset is
+  the same in both liquids, so the ratio is kept: K_H([BF4]) / K_H([Tf2N]) is 1.75 by Widom, 1.77 by MBAR and 1.79 in
+  experiment. The two set-ups differ in more than the method (500 against 200 ion pairs, rigid against flexible-angle
+  CO₂, cut-off Lennard-Jones with an analytic tail against LJ-PME, no CO₂ in the trajectory), so the offset is not
+  assigned to one cause. For step 4.4, where Widom K_H is a feature, a constant offset does not matter; absolute
+  Widom values should be quoted with it.
+- **Density**: CL&P ×0.8 underestimates [BMIM][BF4] by 6 % (also in step 4.1, 1.138), [Tf2N] by 2 %.
+
 ## Method
 
 - **Liquid**: 200 ion pairs per box (`systems.tsv`), built and equilibrated as in step 4.1

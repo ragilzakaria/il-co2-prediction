@@ -95,7 +95,7 @@ cation, so the spread across the 110 dataset liquids will be larger and the rati
   about 3 h on one core, a few minutes on a 64-core node). The Mahameru login node stops such runs (the
   [BMIM][Tf2N] test was killed after 16 s, as was a CO₂-sized free-volume probe), so this goes into a compute job.
 
-**Proposed protocol per liquid** (charges × 0.8 or full, as decided by step 4.2):
+**Proposed protocol per liquid** (charges × 0.8; step 4.2 found no measurable effect of the scaling on K_H for [BMIM][Tf2N]):
 1. Box of about 15,000 atoms (227-682 ion pairs across the 110 liquids, at least 150), plus 10 CO₂ (x ≈ 0.02, for
    CO₂-anion and CO₂-cation coordination numbers); Packmol, fftool, CL&P.
 2. Minimisation; NVT 500 K 0.2 ns; NPT 500 K 1 ns; cooling 1 ns; NPT 298 K 1 ns.
@@ -121,7 +121,10 @@ this (about 7 days), if it reproduces the 1 fs density, free volume and coordina
   [BMIM][PF6] **60 bar** (52-68), [BMIM][Tf2N] **43 bar** (39-47), against experiment 59.0, 53.4 and 33.0 bar at
   25 °C (Anthony et al.): 12-29 % too high, in the right order. Kerlé et al. 2017 (full-charge CL&P refinement, free
   energy, 300 K) report 28 ± 3 bar for [BMIM][Tf2N]. The 20 bar of the 21-frame test was an unconverged value.
-  Whether Widom agrees with the free-energy method for the same force field is what step 4.2 answers. The OPLS run
+  Whether Widom agrees with the free-energy method for the same force field is what step 4.2 answers.
+  **Step 4.2 answer (19 Dec, `../md_henry/README.md`):** Widom μ_ex is 0.43–0.45 kJ/mol above the free-energy
+  (MBAR) value in [BMIM][BF4] and [BMIM][Tf2N], so K_H about 19 % higher, the same in both; the ratio between the
+  liquids agrees (1.75 against 1.77; experiment 1.79). Widom is fit for relative values (step 4.4 features). The OPLS run
   was skipped (`make_top.py` needs the `[ atomtypes ]` in the .top, which the OPLS topology includes from a file;
   OPLS is not used in step 4.4).
 - **2 fs reproduces 1 fs** (`convergence_2fs.csv`; 5 ns at 2 fs against 20 ns at 1 fs, [BMIM][BF4] CL&P): the density
