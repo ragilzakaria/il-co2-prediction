@@ -150,9 +150,29 @@ Must have:
 | M1 | MD rung: step 4.4 features → ladder rung with null test (step 5.1); MD features into the benchmark | Mahameru chain 584183 (to about 27 Dec) | 2–3 days after the runs |
 | M2 | Chemprop and CheMeleon baselines (5.2), evaluated with `benchmark/ilco2bench.py evaluate` | GPU cluster (BRIN network) | 2–3 GPU days, 1 day analysis |
 | M3 | Final evaluation pass: every main-text number from the benchmark files, same folds and seeds; null bands per level; bootstrap-over-anions intervals for differences; one script `paper/code/make_tables.py` that writes Tables 2–3 and the figure data | M1, M2 | 3–4 days |
-| M4 | **Generality** of the null test beyond one target: run the protocol on a second component-based dataset (another gas or property on the same ILs from ILThermo, or a public mixture dataset). Without it, "general protocol" is a claim from one case | decision with the mentor | 1–2 weeks |
+| M4 | **Generality** of the null test beyond one target: run the protocol on a second component-based dataset. Without it, "general protocol" is a claim from one case. Options scouted 19 Dec (below): viscosity, with density as a control | decision with the mentor | about 1 week of data work, then the ladder |
 | M5 | Related work: search and verify every citation (ML for IL solubility, OOD molecular benchmarks, y-randomisation, group conformal, shape constraints) | – | 3 days |
 | M6 | Release: benchmark licence, anonymised code and data link, model cards | licence decision | 1 day |
+
+**M4 options, scouted 19 Dec** (`scripts/scout_ilthermo_targets.py`, `data/curation/second_target_scout.csv`;
+ILThermo search listings only, no data values). The counts are points in ILThermo for liquids made of our 62 ions, so
+our QM, COSMO-RS and MD features apply unchanged. They are lower bounds, because other spellings of an ion are missed.
+CO₂ itself comes out at 12,978 raw points in 114 liquids, including all 110 of ours (12,026 after curation).
+
+| Candidate | Points | Liquids (of our 110) | Anions | Cations | Publications | Reading |
+|---|---|---|---|---|---|---|
+| **Viscosity** | 13,242 | 142 (100) | 23 | 36 | 510 | best second target: same size as CO₂, all 23 anions, interaction-driven and hard; MD free volume is a classical correlate |
+| **Density** | 28,341 | 157 (107) | 23 | 38 | 985 | control target: nearly additive in ion volumes, so atom counts should suffice; the MD density feature would be circular here |
+| Heat capacity | 11,014 | 86 (65) | 17 | 24 | 137 | additive like density; fewer anions |
+| Electrical conductivity | 4,891 | 104 (76) | 22 | 30 | 176 | smaller; correlates with viscosity |
+| Methane solubility | 1,801 | 39 (37) | 15 | 16 | 28 | the only other gas with enough anions; small |
+| Hydrogen sulfide | 1,218 | 24 (24) | 8 | 6 | 16 | too few anions for leave-anion-out |
+| Other gases (N₂, O₂, H₂, C₂H₆, HFCs, …) | ≤ 700 each | ≤ 24 | ≤ 13 | | | too small |
+
+Recommendation for the mentor discussion: **viscosity as the second target and density as a control**. Both run on
+the same ions and folds, and the expected outcome differs: physics features should matter for viscosity, while counts
+should be enough for density. Getting them takes downloading about 3,300 ILThermo data sets (1,166 viscosity, 2,179
+density) and adapting the CO₂ curation (`scripts/build_curated_dataset.py`): about a week.
 
 Should have:
 
