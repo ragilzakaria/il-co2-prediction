@@ -33,15 +33,18 @@ solubility in ionic liquids.*
    anions, 167 publications), fixed group splits, and nine feature levels from atom counts to COSMO-RS (and MD),
    with the null test built in.
 5. On it, we compare physics features with **learned and pretrained representations** (Chemprop, CheMeleon, MACE
-   embeddings, TabPFN). Pretrained embeddings without any physics come close per anion. The best results come from
-   physics features with a strong learner (TabPFN on our features: 0.0422 mean per-anion MAE), and errors are
-   complementary.
+   embeddings, TabPFN). Pretrained embeddings without any physics come close per anion, and errors are
+   complementary. TabPFN on our physics features has the best mean per-anion MAE (0.0422), but it generalises worst
+   to the two large fluoroanions ([BF4], [PF6]), and its implied Henry constants show it (point 6).
 6. Under group shift, **uncertainty and physics constraints** need group-aware treatment:
    - Ensemble disagreement covers only 56 % of a new anion's points at a nominal 90 %.
    - Anion-grouped conformal calibration keeps 93–95 %.
-   - Projecting predictions onto Henry's law per liquid removes every pressure violation and gives the best pooled
-     error (0.0361).
-   - Its Henry constants for unseen anions rank like experiment (Spearman 0.75).
+   - Projecting predictions onto Henry's law per liquid removes every pressure violation and improves every
+     tree model (boosting 0.0368 → 0.0361, 17 of 23 anions). TabPFN, already smooth in T and P, is unchanged.
+   - The projection also reads off Henry constants, a check against independent experiment that the MAE does not
+     give. For unseen anions they rank like experiment for boosting (Spearman 0.75) and for the boosting + MACE
+     average (0.87, the best model on every measure). For TabPFN the rank is 0.15: its [BF4] and [PF6] liquids come
+     out at 30–80 % of the experimental K_H.
 
 ## Contributions (as the introduction will list them)
 
@@ -73,7 +76,7 @@ solubility in ionic liquids.*
 | 5.2 | Feature ladder | 1.0 | Nine levels plus MD; null bands per level and per anion; ion-pair energies as the negative rung | `reference_gb_summary.csv`, `paper/data/*_feature_null.csv`, `*_summary.csv`, `descriptor_noise_*.csv` |
 | 5.3 | Learned and pretrained representations | 0.8 | Chemprop, CheMeleon, MACE-OFF23 and MACE-OMOL embeddings, TabPFN on three feature sets; per-anion comparison; averaging | `paper/data/baselines_*.csv` |
 | 5.4 | Uncertainty under group shift | 0.8 | Row-wise vs anion-grouped conformal, GP, ensemble; coverage per anion; does width flag bad anions | `conformal_*.csv`, `conformal_law_*.csv`, `gp_uncertainty_*.csv` |
-| 5.5 | Physics in the model | 0.5 | Monotonic constraints (cost); Henry-law projection (gain, zero violations); Henry constants for unseen anions against experiment | `physics_law_*.csv`, `monotonic_*.csv` |
+| 5.5 | Physics in the model | 0.5 | Monotonic constraints (cost); Henry-law projection (gain for trees, none for TabPFN, zero violations); Henry constants for unseen anions against experiment as a diagnostic (boosting, average, TabPFN) | `physics_law_*.csv`, `projection_baselines_*.csv`, `monotonic_*.csv` |
 | 6 | Discussion and limitations | 0.6 | 23 anions; one target; [Tf2N] dominance; data from many labs; classical force fields (×0.8 charges); what transfers and why | |
 | 7 | Conclusion | 0.2 | | |
 
@@ -86,7 +89,7 @@ solubility in ionic liquids.*
 | 3 | Null test per anion: effect of a feature set against its null band (better / inside / worse), for DFT, σ-moments, K_H, ion-pair energy | `descriptor_noise_summary.csv`, `sigma_moments_feature_summary.csv`, `cosmors_feature_summary.csv`, `ionpair_feature_null.csv` | data ready |
 | 4 | Per-anion MAE of physics features vs pretrained and learned representations (paired dots, sorted by anion size of data) | `baselines_by_anion.csv` | Chemprop and CheMeleon missing (M2) |
 | 5 | Coverage per held-out anion at 90 % for ensemble spread, ensemble + OOB, GP, row-wise and anion-grouped conformal | `gp_uncertainty_by_anion.csv`, `conformal_by_anion.csv`, `conformal_law_by_anion.csv` | data ready |
-| 6 | (a) A held-out-anion isotherm set: boosting vs Henry projection vs data; (b) predicted vs experimental Henry constants for unseen anions | `physics_law_palomar.csv`, `conformal_predictions.csv` | data ready |
+| 6 | (a) A held-out-anion isotherm set: boosting vs Henry projection vs data; (b) predicted vs experimental Henry constants for unseen anions, for boosting, the average and TabPFN | `physics_law_palomar.csv`, `projection_baselines_palomar.csv`, `conformal_predictions.csv` | data ready |
 
 ## Tables (main text)
 
@@ -135,7 +138,8 @@ solubility in ionic liquids.*
 > - pretrained representations without physics come close per anion;
 > - ensemble error bars cover about half of a new anion's data at a nominal 90 %, whereas group-calibrated
 >   conformal intervals hold;
-> - a Henry-law projection makes predictions thermodynamically consistent and more accurate.
+> - a Henry-law projection makes predictions thermodynamically consistent, improves tree models, and exposes a
+>   learner whose accurate solubilities imply wrong Henry constants.
 
 ## What the paper still needs
 
@@ -154,7 +158,7 @@ Should have:
 
 | Gap | What | Estimate |
 |---|---|---|
-| S1 | Henry-law projection on top of TabPFN and of the 50/50 average (is the physics gain additive to the best learner?) | 0.5 day, laptop |
+| S1 | **Done 19 Dec** (`scripts/check_projection_baselines.py`): the gain is not additive to TabPFN; the projected 50/50 average is best (pooled 0.0355, per anion 0.0435, Palomar Spearman 0.87), within fold sensitivity of projected boosting | – |
 | S2 | Retrospective active learning: uncertainty picks which anion to add next, against random order (the roadmap's Phase 5 idea; gives a method result on top of the uncertainty study) | 1 week, laptop |
 | S3 | Null-test design checks: within-kind against global permutation, number of draws, per-IL vs per-ion features | 1–2 days |
 
